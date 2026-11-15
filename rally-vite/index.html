@@ -2209,7 +2209,8 @@ $("createForm").addEventListener("submit", async e => {
   status.classList.remove("show");
 
   if (!supabase) {
-    status.textContent = "Connection unavailable. Refresh and try again.";
+    status.textContent = window.rallySupabaseConfigError ||
+      "RALLY connection is unavailable. Check your Supabase configuration and try again.";
     status.classList.add("show");
     return;
   }

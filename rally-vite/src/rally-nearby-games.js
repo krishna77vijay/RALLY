@@ -110,8 +110,11 @@ function trackEvent(event, properties = {}) {
 }
 
 function getGeoapifyError(status) {
-  if (status === 401 || status === 403) {
-    return 'Geoapify rejected this request. Check the API key and its allowed origins.'
+  if (status === 401) {
+    return 'Geoapify says this API key is invalid or inactive. Create or reactivate a Geocoding API key, update VITE_GEOAPIFY_API_KEY in .env.local, then restart Vite.'
+  }
+  if (status === 403) {
+    return 'Geoapify denied this request. Check that Geocoding API access is enabled and allow the exact app origin, such as http://127.0.0.1:5173, in the key settings.'
   }
   if (status === 429) return 'Location search is temporarily limited. Please try again shortly.'
   return 'Location search is unavailable right now. Please try again.'
