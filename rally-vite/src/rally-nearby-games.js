@@ -123,18 +123,21 @@ function getGeoapifyError(status) {
 async function geocodeLocation(query) {
   if (!GEOAPIFY_API_KEY) {
     throw new Error(
-      'Venue lookup is not configured for this RALLY app. Add your Geoapify key as VITE_GEOAPIFY_API_KEY in rally-vite/.env.local, then restart the Vite server. Until configured, games cannot be published with verified venues.',
+      'Venue lookup is not configured. Add VITE_GEOAPIFY_API_KEY and restart Vite.',
     )
   }
+
   if (typeof query !== 'string' || query.trim().length < 3) {
     throw new Error('Enter at least three characters for a city, area, or public venue.')
   }
 
   const url = new URL('https://api.geoapify.com/v1/geocode/search')
-  url.searchParams.set('text', query.trim())
-  url.searchParams.set('limit', '5')
+  url.searchParams.set('text', `${query.trim()}, Chennai, Tamil Nadu, India`)
+  url.searchParams.set('limit', '10')
   url.searchParams.set('lang', 'en')
   url.searchParams.set('apiKey', GEOAPIFY_API_KEY)
+  url.searchParams.set('filter', 'rect:80.05,12.75,80.35,13.25')
+  url.searchParams.set('bias', 'proximity:80.2707,13.0827')
 
   let response
   try {
@@ -142,6 +145,7 @@ async function geocodeLocation(query) {
   } catch {
     throw new Error('Could not reach Geoapify. Check your connection and try again.')
   }
+
   if (!response.ok) throw new Error(getGeoapifyError(response.status))
 
   let payload
@@ -161,9 +165,13 @@ async function geocodeLocation(query) {
         confidence: Number(properties?.rank?.confidence),
       }
     })
-    .filter(
-      (location) =>
-        location.label && isValidCoordinates(location.latitude, location.longitude),
+    .filter((location) =>
+      location.label &&
+      isValidCoordinates(location.latitude, location.longitude) &&
+      location.latitude >= 12.75 &&
+      location.latitude <= 13.25 &&
+      location.longitude >= 80.05 &&
+      location.longitude <= 80.35
     )
 }
 
