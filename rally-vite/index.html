@@ -916,6 +916,68 @@ body.create-game-view #createBackdrop .modal{
 }
 </style>
 
+<style id="join-request-recovery-styles">
+  #joinRecoveryPanel[hidden] { display: none !important; }
+  .game-details-layout[hidden],
+  .game-details-footer[hidden],
+  #gameInvitePanel[hidden],
+  #gameChatPanel[hidden] { display: none !important; }
+  #joinRecoveryPanel {
+    margin: 18px 0;
+    padding: 18px;
+    border: 1px solid #315879;
+    border-radius: 14px;
+    background: #071a35;
+  }
+  #joinRecoveryPanel .join-recovery-indicator {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    margin-bottom: 10px;
+    padding: 6px 9px;
+    border: 1px solid #806c25;
+    border-radius: 999px;
+    color: #ffdf8a;
+    background: #3b3215;
+    font-size: 10px;
+    font-weight: 900;
+    letter-spacing: .5px;
+    text-transform: uppercase;
+  }
+  #joinRecoveryPanel.failed,
+  #joinRecoveryPanel.handoff { border-color: #9c454d; background: #251b2a; }
+  #joinRecoveryPanel.failed .join-recovery-indicator,
+  #joinRecoveryPanel.handoff .join-recovery-indicator {
+    border-color: #9c454d;
+    color: #ffc2c5;
+    background: #45232b;
+  }
+  #joinRecoveryPanel h3 { margin: 0 0 7px; color: #f3f8ff; font-size: 19px; }
+  #joinRecoveryPanel p { margin: 0; color: #c6d8ed; font-size: 13px; line-height: 1.6; }
+  #joinRecoveryPanel .join-recovery-detail { margin-top: 8px; color: #ffd166; }
+  #joinRecoveryPanel .join-recovery-support-note { margin-top: 9px; color: #a9bed6; font-size: 11px; }
+  #joinRecoveryPanel .join-recovery-actions { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 16px; }
+  #joinRecoveryPanel .join-recovery-actions button { min-width: 150px; }
+  #joinRecoveryPanel.loading .join-recovery-indicator { border-color: #6656a8; color: #d8d0ff; background: #302c59; }
+  #joinRecoveryPanel .join-recovery-spinner {
+    width: 13px;
+    height: 13px;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 50%;
+    animation: join-recovery-spin .7s linear infinite;
+  }
+  @keyframes join-recovery-spin { to { transform: rotate(360deg); } }
+  .pending-chip { border: 1px solid #806c25; color: #ffdf8a; background: #3b3215; }
+  .game .join.pending { border-color: #806c25 !important; color: #ffdf8a !important; background: #3b3215 !important; }
+  .status.error { border-color: #9c454d; color: #ffc2c5; background: #45232b; }
+  @media (max-width: 520px) {
+    #joinRecoveryPanel { padding: 15px; }
+    #joinRecoveryPanel .join-recovery-actions { flex-direction: column; }
+    #joinRecoveryPanel .join-recovery-actions button { width: 100%; }
+  }
+</style>
+
 </head>
 
 <body class="find-game-view">
@@ -1463,6 +1525,8 @@ const games=[
 {id:5,sport:"Basketball",icon:"🏀",title:"Skills and shooting practice",skill:"Advanced",when:"Tomorrow · 4:30 PM",area:"School court",venueType:"school",venue:"Main school sports court",spots:4,host:"Jordan L.",initials:"JL",age:"Teen group (sample)",desc:"Practice shooting, passing, and short scrimmages in a supportive setting."}
 ];let requests={},active=null,viewState="default",currentUserId=null,currentPlayerProfile=null,joinedGameIds=new Set(),joiningGameIds=new Set(),rallySupportsFriendsOnlyGames=true,rallyInviteRpcAvailable=true,rallyInviteNotice="",gameChatRefreshTimer=null,gameChatRequestToken=0;let gameCompletionRefreshTimer=null,gameCompletionCountdownTimer=null,gameCompletionRequestInProgress=false,gameCompletionStatusFailed=false,gameCompletionState=null;const $=id=>document.getElementById(id);
 let pendingGameRequestIds = new Set();
+let joinFailureAttempts = new Map();
+let joinHandoffReasons = new Map();
 const venueTypeLabels={school:"School / school court",community_park:"Community park",sports_centre:"Sports centre",public_court:"Public outdoor court",indoor_gym:"Indoor gym",community_centre:"Community centre",other:"Other"};
 function escapeHtml(value){return String(value??"").replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));}
 let rallyKnownGameIds = null;
@@ -1481,6 +1545,212 @@ function rallyNotify(message, kind="success") {
   item.style.cssText = `padding:14px 16px;border-radius:12px;background:${kind === "error" ? "#7f1d1d" : "#123b35"};color:#fff;border:1px solid ${kind === "error" ? "#ef4444" : "#34d399"};box-shadow:0 10px 30px #0005;font-size:14px;line-height:1.4;`;
   stack.appendChild(item);
   setTimeout(() => item.remove(), 6500);
+}
+function getJoinRecoveryPanel() {
+  let panel = $("joinRecoveryPanel");
+  if (panel) return panel;
+  panel = document.createElement("section");
+  panel.id = "joinRecoveryPanel";
+  panel.className = "join-recovery";
+  panel.hidden = true;
+  panel.setAttribute("aria-live", "polite");
+  document.querySelector(".game-details-layout")?.after(panel);
+  return panel;
+}
+const joinRecoveryStoragePrefix="rally-join-recovery-v1:";
+function persistJoinRecoveryState(){
+  if(!currentUserId)return;
+  try{
+    sessionStorage.setItem(joinRecoveryStoragePrefix+currentUserId,JSON.stringify({
+      attempts:Object.fromEntries(joinFailureAttempts),
+      handoffs:Object.fromEntries(joinHandoffReasons),
+      pending:[...pendingGameRequestIds]
+    }));
+  }catch(error){
+    console.error("RALLY could not preserve join recovery state for this session:",error);
+  }
+}
+function restoreJoinRecoveryState(userId){
+  if(!userId)return;
+  try{
+    const saved=sessionStorage.getItem(joinRecoveryStoragePrefix+userId);
+    if(!saved)return;
+    const parsed=JSON.parse(saved);
+    for(const [gameId,count] of Object.entries(parsed?.attempts||{})){
+      if(Number.isInteger(count)&&count>0)joinFailureAttempts.set(gameId,Math.min(count,3));
+    }
+    for(const [gameId,reason] of Object.entries(parsed?.handoffs||{})){
+      if(reason==="uncertain"||reason==="repeated-failure")joinHandoffReasons.set(gameId,reason);
+    }
+    if(Array.isArray(parsed?.pending)){
+      for(const gameId of parsed.pending){
+        if(typeof gameId==="string")pendingGameRequestIds.add(gameId);
+      }
+    }
+  }catch(error){
+    console.error("RALLY could not restore join recovery state for this session:",error);
+  }
+}
+function setJoinRecoveryView(gameId, state, detail = "") {
+  if (!active || String(active.id) !== String(gameId)) return;
+  const panel = getJoinRecoveryPanel();
+  const details = document.querySelector(".game-details-layout");
+  const footer = document.querySelector(".game-details-footer");
+  const pending = state === "pending";
+  panel.hidden = false;
+  panel.className = `join-recovery ${state}`;
+  panel.setAttribute("aria-busy", String(state === "loading"));
+  panel.setAttribute("role", pending || state === "loading" ? "status" : "alert");
+  if (details) details.hidden = !pending;
+  if (footer) footer.hidden = !pending;
+  if (!pending) {
+    $("gameInvitePanel").hidden = true;
+    $("gameChatPanel").hidden = true;
+  }
+  $("status").className = "status";
+  $("status").textContent = "";
+
+  if (pending) {
+    panel.innerHTML = '<span class="join-recovery-indicator"><span aria-hidden="true">◷</span> Pending · Waiting for host</span><h3>Request sent!</h3><p>Your request has been sent successfully and received by RALLY. You’re waiting for the host to approve it. You aren’t officially part of the game until the host approves. We’ll let you know here when the host responds.</p>';
+    $("confirm").textContent = "Request pending";
+    $("confirm").disabled = true;
+    return;
+  }
+  if (state === "loading") {
+    panel.innerHTML = `<span class="join-recovery-indicator"><span class="join-recovery-spinner" aria-hidden="true"></span> ${escapeHtml(detail || "Working…")}</span><p>Please wait while RALLY checks your request.</p>`;
+    return;
+  }
+  if (state === "failed") {
+    panel.innerHTML = `<span class="join-recovery-indicator"><span aria-hidden="true">!</span> Request not sent</span><h3>Couldn’t send your request</h3><p>Your join request couldn’t be sent, so the host has not received it. Check your connection and try again.</p>${detail ? `<p class="join-recovery-detail">${escapeHtml(detail)}</p>` : ""}<div class="join-recovery-actions"><button class="primary" type="button" data-join-retry>Try again</button><button class="secondary" type="button" data-join-back-details>Back to Game Details</button></div>`;
+    return;
+  }
+  panel.innerHTML = `<span class="join-recovery-indicator"><span aria-hidden="true">!</span> Request status needs attention</span><h3>We couldn’t confirm your request</h3><p>We’re still unable to confirm your request. Please contact RALLY Support before trying again, so we can check its status.</p><p class="join-recovery-support-note">Support contact details aren’t configured in this app yet.</p><div class="join-recovery-actions"><button class="primary" type="button" data-join-check-status>Check request status</button><button class="secondary" type="button" data-join-back-details>Back to Game Details</button></div>`;
+}
+function returnToGameDetails(gameId) {
+  if (!active || String(active.id) !== String(gameId)) return;
+  const panel = $("joinRecoveryPanel");
+  if (panel) panel.hidden = true;
+  document.querySelector(".game-details-layout").hidden = false;
+  document.querySelector(".game-details-footer").hidden = false;
+  $("gameInvitePanel").hidden = true;
+  $("gameChatPanel").hidden = true;
+  $("status").className = "status";
+  $("status").textContent = "";
+  const handoffReason = joinHandoffReasons.get(String(gameId));
+  if (handoffReason) {
+    $("status").textContent = "We’re still unable to confirm your request. Please contact RALLY Support before trying again, so we can check its status. Support contact details aren’t configured in this app yet.";
+    $("status").className = "status show error";
+    $("confirm").disabled = true;
+    $("confirm").textContent = "Request status needs attention";
+  } else {
+    $("confirm").disabled = joinedGameIds.has(String(gameId)) || pendingGameRequestIds.has(String(gameId)) || Number(active.spots) <= 0 || (window.rallySafetyPreferences?.requirePreJoinCheck !== false && !$("safetyCheck").checked);
+    $("confirm").textContent = joinFailureAttempts.has(String(gameId)) ? "Try again" : active.joinMode === "approval" ? "Request to join" : "Join game";
+  }
+  loadGameCollaboration(gameId);
+}
+function updateJoinStatusFromCheck(gameId, status) {
+  const id = String(gameId);
+  if (status === "pending") {
+    pendingGameRequestIds.add(id);
+    joinFailureAttempts.delete(id);
+    joinHandoffReasons.delete(id);
+    if (active && String(active.id) === id) setJoinRecoveryView(id, "pending");
+    render();
+    return;
+  }
+  if (status === "joined") {
+    const wasPending=pendingGameRequestIds.has(id);
+    pendingGameRequestIds.delete(id);
+    joinedGameIds.add(id);
+    joinFailureAttempts.delete(id);
+    joinHandoffReasons.delete(id);
+    const game = games.find(item => String(item.id) === id);
+    if (active && String(active.id) === id) {
+      const panel = $("joinRecoveryPanel");
+      if (panel) panel.hidden = true;
+      document.querySelector(".game-details-layout").hidden = false;
+      document.querySelector(".game-details-footer").hidden = false;
+      $("status").textContent = wasPending
+        ? "The host approved your request. You’re officially part of the game."
+        : "You’re already part of this game.";
+      $("status").className = "status show";
+      $("confirm").textContent = "You’ve joined";
+      $("confirm").disabled = true;
+      updateGameDetailsAvailability();
+    }
+    if (game&&wasPending) rallyNotify(`The host approved your request to join “${game.title}”.`);
+    render();
+  }
+}
+async function getConfirmedJoinStatus(supabase, gameId) {
+  const [membershipResult, requestResult] = await Promise.all([
+    supabase.rpc("get_my_joined_games"),
+    supabase.rpc("get_my_rally_game_join_requests")
+  ]);
+  if (membershipResult.error) throw membershipResult.error;
+  if (requestResult.error) throw requestResult.error;
+  const id = String(gameId);
+  if ((membershipResult.data || []).some(row => String(row.game_id) === id)) return "joined";
+  if ((requestResult.data || []).some(row => String(row.game_id) === id && row.status === "pending")) return "pending";
+  return "not_found";
+}
+async function checkJoinStatusFromHandoff(gameId) {
+  const id = String(gameId);
+  if (joiningGameIds.has(id)) return;
+  const supabase = window.rallySupabase;
+  if (!supabase) {
+    setJoinRecoveryView(id, "handoff");
+    return;
+  }
+  joiningGameIds.add(id);
+  setJoinRecoveryView(id, "loading", "Checking request status…");
+  try {
+    const status = await getConfirmedJoinStatus(supabase, id);
+    if (status !== "not_found") {
+      updateJoinStatusFromCheck(id, status);
+      return;
+    }
+    if (joinHandoffReasons.get(id) === "uncertain" && (joinFailureAttempts.get(id) || 0) < 3) {
+      joinHandoffReasons.delete(id);
+      if (active && String(active.id) === id) setJoinRecoveryView(id, "failed");
+      return;
+    }
+    setJoinRecoveryView(id, "handoff");
+  } catch (error) {
+    console.error("RALLY could not verify the join request status:", error);
+    setJoinRecoveryView(id, "handoff");
+  } finally {
+    joiningGameIds.delete(id);
+    persistJoinRecoveryState();
+  }
+}
+function notifyJoinRequestResponse(gameId, approved) {
+  const id=String(gameId);
+  const game = games.find(item => String(item.id) === id);
+  joinFailureAttempts.delete(id);
+  joinHandoffReasons.delete(id);
+  const gameLabel=game?`“${game.title}”`:"your game";
+  if (approved) {
+    joinedGameIds.add(id);
+    pendingGameRequestIds.delete(id);
+    rallyNotify(`The host approved your request to join ${gameLabel}.`);
+  } else {
+    pendingGameRequestIds.delete(String(gameId));
+    rallyNotify(`The host declined your request to join ${gameLabel}. You haven’t joined the game.`, "error");
+  }
+  if (active && String(active.id) === id) {
+    const panel = $("joinRecoveryPanel");
+    if (panel) panel.hidden = true;
+    document.querySelector(".game-details-layout").hidden = false;
+    document.querySelector(".game-details-footer").hidden = false;
+    $("status").textContent = approved
+      ? "The host approved your request. You’re officially part of the game."
+      : "The host declined your request. You haven’t joined this game.";
+    $("status").className = `status show${approved ? "" : " error"}`;
+    $("confirm").textContent = approved ? "You’ve joined" : "Request again";
+    $("confirm").disabled = approved || Number(active.spots) <= 0 || (window.rallySafetyPreferences?.requirePreJoinCheck !== false && !$("safetyCheck").checked);
+    updateGameDetailsAvailability();
+  }
 }
 let gameStartVisibilityTimer = null;
 function scheduleGameStartVisibilityUpdate(now) {
@@ -1546,6 +1816,32 @@ function hasRallyChatProfanity(text){
 function filterRallyChatProfanity(text){
  return String(text).replace(rallyChatProfanityPattern, "$1");
 }
+function updatePendingGameCards(){
+  document.querySelectorAll("[data-card-id]").forEach(card=>{
+    const id=String(card.dataset.cardId);
+    const pending=pendingGameRequestIds.has(id)&&!joinedGameIds.has(id);
+    const chips=card.querySelector(".chips");
+    const existingChip=chips?.querySelector(".pending-chip");
+    if(pending&&chips&&!existingChip){
+      const chip=document.createElement("span");
+      chip.className="chip pending-chip";
+      chip.textContent="◷ REQUEST PENDING";
+      chips.appendChild(chip);
+    }else if(!pending){
+      existingChip?.remove();
+    }
+    const button=card.querySelector("[data-view-id]");
+    if(button&&pending){
+      button.textContent="Request pending";
+      button.classList.add("pending");
+    }
+  });
+}
+const renderWithPendingJoinState=render;
+render=function(){
+  renderWithPendingJoinState();
+  updatePendingGameCards();
+};
 function renderGameInvitations(items){
  const root=$("gameInvites");
  if(!root)return;
@@ -1823,6 +2119,10 @@ async function loadGameCollaboration(gameId){
 function openGame(id){
   active=games.find(g=>String(g.id)===String(id));
   if(!active)return;
+  const recoveryPanel=$("joinRecoveryPanel");
+  if(recoveryPanel)recoveryPanel.hidden=true;
+  document.querySelector(".game-details-layout").hidden=false;
+  document.querySelector(".game-details-footer").hidden=false;
   $("mtitle").textContent=active.title;
   $("intro").textContent=active.desc;
   const detailItems=[
@@ -1855,13 +2155,15 @@ function openGame(id){
   const requiresSafety=active.databaseGame&&window.rallySafetyPreferences?.requirePreJoinCheck!==false;
   $("safetyConfirmWrap").hidden=!requiresSafety;
   $("safetyCheck").checked=false;
-  $("safetyCheck").onchange=()=>{$("confirm").disabled=!$("safetyCheck").checked||alreadyJoined||requestPending||active.spots<=0};
-  $("confirm").disabled=!active.databaseGame||alreadyJoined||requestPending||joiningGameIds.has(key)||active.spots<=0||requiresSafety;
-  $("confirm").textContent=!active.databaseGame?"Demo game":alreadyJoined?"You’ve joined":requestPending?"Request pending":active.spots<=0?"Game full":active.joinMode==="approval"?"Request to join":"Join game";
+  $("safetyCheck").onchange=()=>{const currentId=String(active?.id);$("confirm").disabled=!$("safetyCheck").checked||joinedGameIds.has(currentId)||pendingGameRequestIds.has(currentId)||joiningGameIds.has(currentId)||joinHandoffReasons.has(currentId)||Number(active?.spots)<=0};
+  $("confirm").disabled=!active.databaseGame||alreadyJoined||requestPending||joiningGameIds.has(key)||joinHandoffReasons.has(key)||active.spots<=0||requiresSafety;
+  $("confirm").textContent=!active.databaseGame?"Demo game":alreadyJoined?"You’ve joined":requestPending?"Request pending":joinHandoffReasons.has(key)?"Request status needs attention":joinFailureAttempts.has(key)?"Try again":active.spots<=0?"Game full":active.joinMode==="approval"?"Request to join":"Join game";
   $("backdrop").scrollTop=0;
   $("backdrop").querySelector(".game-details-modal").scrollTop=0;
   $("backdrop").classList.add("show");
   loadGameCollaboration(active.id);
+  if(joinHandoffReasons.has(key))setJoinRecoveryView(key,"handoff");
+  else if(requestPending)setJoinRecoveryView(key,"pending");
 }
 function updateGameDetailsAvailability(){
   if(!active)return;
@@ -1975,11 +2277,12 @@ $("gameChatInput").addEventListener("input",e=>{
   input.value=filtered;
   input.setSelectionRange(caret,caret);
 });
-$("confirm").onclick=async()=>{
-  if(!active)return;
-  window.rallyNearbyGames?.trackJoinClicked(active);
-  const id=String(active.id);
-  if(!active.databaseGame){
+async function submitJoinRequest(){
+  const game=active;
+  if(!game)return;
+  const id=String(game.id);
+  window.rallyNearbyGames?.trackJoinClicked(game);
+  if(!game.databaseGame){
     $("status").textContent="This is a preview listing. Live games are managed through RALLY.";
     $("status").className="status show";$("confirm").disabled=true;return;
   }
@@ -1987,57 +2290,139 @@ $("confirm").onclick=async()=>{
     $("status").textContent="Please confirm that you checked the game details and public venue before joining.";
     $("status").className="status show";return;
   }
-  if(active.spots<=0||joinedGameIds.has(id)||pendingGameRequestIds.has(id)||joiningGameIds.has(id))return;
+  if(game.spots<=0||joinedGameIds.has(id)||pendingGameRequestIds.has(id)||joiningGameIds.has(id))return;
+  if(joinHandoffReasons.has(id)){
+    setJoinRecoveryView(id,"handoff");
+    return;
+  }
   const supabase=window.rallySupabase;
   if(!supabase){
-    $("status").textContent="RALLY connection is unavailable. Refresh and try again.";
-    $("status").classList.add("show","error");return;
+    joinHandoffReasons.set(id,"uncertain");
+    setJoinRecoveryView(id,"handoff");
+    return;
   }
   joiningGameIds.add(id);
+  $("confirm").disabled=true;
   try{
+    setJoinRecoveryView(id,"loading","Checking request status…");
     const {data:sessionData,error:sessionError}=await supabase.auth.getSession();
     if(sessionError)throw sessionError;
     if(!sessionData?.session?.user){
-      $("status").textContent="";
-      $("status").className="status";
+      returnToGameDetails(id);
       window.dispatchEvent(new CustomEvent("rally-auth-required",{
         detail:{message:"Please sign in or create an account before joining a game."}
       }));
       return;
     }
-    $("confirm").disabled=true;
-    $("confirm").textContent=active.joinMode==="approval"?"Sending request…":"Joining…";
-    $("status").textContent=active.joinMode==="approval"?"Sending your request…":"Joining game…";$("status").className="status show";
-    if(active.joinMode==="approval"){
-      const {data,error}=await supabase.rpc("request_rally_game_join",{p_game_id:id});
-      if(error)throw error;
-      if(data!=="pending")throw new Error("Your join request could not be saved. Please try again.");
-      pendingGameRequestIds.add(id);
-      window.rallyNearbyGames?.trackJoinPending(active);
-      $("confirm").textContent="Request pending";$("confirm").disabled=true;
-      $("status").textContent="Your request was sent to the game host.";
-      $("status").className="status show";
-      rallyNotify(`Your request to join “${active.title}” was sent.`);
-      render();
+
+    let existingStatus;
+    try{
+      existingStatus=await getConfirmedJoinStatus(supabase,id);
+    }catch(statusError){
+      console.error("RALLY could not verify the current join status:",statusError);
+      joinHandoffReasons.set(id,"uncertain");
+      setJoinRecoveryView(id,"handoff");
       return;
     }
-    const {data,error}=await supabase.rpc("join_game",{p_game_id:id});
-    if(error)throw error;
-    joinedGameIds.add(id);
-    window.rallyNearbyGames?.trackJoinSuccess(active);
-    if(data&&typeof data.spots_left==="number")active.spots=data.spots_left;
-    updateGameDetailsAvailability();
-    rallyNotify(`You joined “${active.title}”. It will now show as Joined on the game card.`);
-    $("status").textContent="You’ve joined this game!";$("status").className="status show";
-    $("confirm").textContent="You’ve joined";$("confirm").disabled=true;render();
-    await loadGameCollaboration(id);
-    try{await refreshGameSpots()}catch(spotError){console.warn("RALLY joined successfully, but spot counts could not refresh:",spotError);}
+    if(existingStatus!=="not_found"){
+      updateJoinStatusFromCheck(id,existingStatus);
+      return;
+    }
+
+    if(joinHandoffReasons.has(id)){
+      setJoinRecoveryView(id,"handoff");
+      return;
+    }
+
+    const attempts=(joinFailureAttempts.get(id)||0)+1;
+    joinFailureAttempts.set(id,attempts);
+    setJoinRecoveryView(id,"loading",game.joinMode==="approval"?"Sending your request…":"Joining game…");
+    let submissionStarted=false;
+    try{
+      if(game.joinMode==="approval"){
+        submissionStarted=true;
+        const {data,error}=await supabase.rpc("request_rally_game_join",{p_game_id:id});
+        if(error)throw error;
+        if(data!=="pending")throw new Error("Your join request could not be confirmed.");
+        pendingGameRequestIds.add(id);
+        joinFailureAttempts.delete(id);
+        joinHandoffReasons.delete(id);
+        window.rallyNearbyGames?.trackJoinPending(game);
+        if(active&&String(active.id)===id)setJoinRecoveryView(id,"pending");
+        rallyNotify(`Your request to join “${game.title}” was sent.`);
+        render();
+        return;
+      }
+
+      submissionStarted=true;
+      const {data,error}=await supabase.rpc("join_game",{p_game_id:id});
+      if(error)throw error;
+      joinedGameIds.add(id);
+      joinFailureAttempts.delete(id);
+      joinHandoffReasons.delete(id);
+      window.rallyNearbyGames?.trackJoinSuccess(game);
+      if(data&&typeof data.spots_left==="number")game.spots=data.spots_left;
+      if(active&&String(active.id)===id){
+        updateGameDetailsAvailability();
+        $("status").textContent="You’ve joined this game!";
+        $("status").className="status show";
+        $("confirm").textContent="You’ve joined";
+        $("confirm").disabled=true;
+      }
+      rallyNotify(`You joined “${game.title}”. It will now show as Joined on the game card.`);
+      render();
+      await loadGameCollaboration(id);
+      try{await refreshGameSpots()}catch(spotError){console.warn("RALLY joined successfully, but spot counts could not refresh:",spotError);}
+    }catch(error){
+      console.error("RALLY join failed:",error);
+      if(!submissionStarted){
+        joinHandoffReasons.set(id,"uncertain");
+        setJoinRecoveryView(id,"handoff");
+        return;
+      }
+      try{
+        const status=await getConfirmedJoinStatus(supabase,id);
+        if(status!=="not_found"){
+          updateJoinStatusFromCheck(id,status);
+          return;
+        }
+      }catch(statusError){
+        console.error("RALLY could not confirm whether the join request was received:",statusError);
+        joinHandoffReasons.set(id,"uncertain");
+        setJoinRecoveryView(id,"handoff");
+        return;
+      }
+      if(attempts>=3){
+        joinHandoffReasons.set(id,"repeated-failure");
+        setJoinRecoveryView(id,"handoff");
+      }else{
+        if(active&&String(active.id)===id){
+          setJoinRecoveryView(id,"failed",error.message||"");
+        }
+      }
+    }
   }catch(error){
-    console.error("RALLY join failed:",error);
-    $("status").textContent=error.message||"Couldn’t join this game. Please try again.";
-    $("status").className="status show";$("confirm").disabled=false;$("confirm").textContent="Try again";
-  }finally{joiningGameIds.delete(id);}
-};
+    console.error("RALLY could not start the join request:",error);
+    joinHandoffReasons.set(id,"uncertain");
+    setJoinRecoveryView(id,"handoff");
+  }finally{
+    joiningGameIds.delete(id);
+    persistJoinRecoveryState();
+    if(active&&String(active.id)===id&&!pendingGameRequestIds.has(id)&&!joinedGameIds.has(id)&&!joinHandoffReasons.has(id)){
+      $("confirm").disabled=game.spots<=0||(window.rallySafetyPreferences?.requirePreJoinCheck!==false&&!$("safetyCheck").checked);
+      $("confirm").textContent=joinFailureAttempts.has(id)?"Try again":game.joinMode==="approval"?"Request to join":"Join game";
+    }
+  }
+}
+$("confirm").onclick=submitJoinRequest;
+getJoinRecoveryPanel().addEventListener("click",event=>{
+  const target=event.target.closest("[data-join-retry],[data-join-check-status],[data-join-back-details]");
+  if(!target||!active)return;
+  const id=String(active.id);
+  if(target.matches("[data-join-retry]"))submitJoinRequest();
+  else if(target.matches("[data-join-check-status]"))checkJoinStatusFromHandoff(id);
+  else returnToGameDetails(id);
+});
 document.querySelectorAll("[data-state]").forEach(b=>b.onclick=()=>{viewState=b.dataset.state;const n=$("stateNotice");n.className="state-notice";if(viewState==="empty"){n.textContent="Demo state: empty results. Clear filters or choose different options to find games.";n.classList.add("show");$("cards").innerHTML='<div class="empty"><strong>No games match your filters.</strong><p>Try changing your filters or clear them to see all games.</p><button class="secondary" id="clearDemo">Clear filters</button></div>';$("count").textContent="0 games";$("clearDemo").onclick=()=>{viewState="default";reset()};return}if(viewState==="loading"){n.textContent="Loading games…";n.classList.add("show")}else if(viewState==="error"){n.textContent="A simulated loading error is active. Use Retry to recover.";n.classList.add("show","error")}else{n.textContent="Showing the default game list.";n.classList.add("show","success")}render()});
 $("cards").addEventListener("click", async e => {
   const leaveButton = e.target.closest("[data-leave-id]");
@@ -2541,6 +2926,7 @@ async function refreshGameSpots() {
 }
 
 async function loadSavedGames() {
+  const previousUserId=currentUserId;
   // The Supabase client is loaded by a separate module script.
   for (let attempt = 0; attempt < 60 && !window.rallySupabase; attempt++) {
     await new Promise(resolve => setTimeout(resolve, 100));
@@ -2556,6 +2942,14 @@ async function loadSavedGames() {
     const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
     if (sessionError) throw sessionError;
     currentUserId = sessionData?.session?.user?.id || null;
+    const sameUser=previousUserId===currentUserId;
+    if(!sameUser){
+      joinedGameIds.clear();
+      pendingGameRequestIds.clear();
+      joinFailureAttempts.clear();
+      joinHandoffReasons.clear();
+      restoreJoinRecoveryState(currentUserId);
+    }
     currentPlayerProfile = null;
     if (currentUserId) {
       const { data: profile, error: profileError } = await supabase
@@ -2572,7 +2966,8 @@ async function loadSavedGames() {
         age: Number.isInteger(playerAge) ? playerAge : null
       };
     }
-    const previouslyJoinedIds = new Set(joinedGameIds);
+    const previouslyJoinedIds = sameUser ? new Set(joinedGameIds) : new Set();
+    const previouslyPendingIds = new Set(pendingGameRequestIds);
     joinedGameIds.clear();
     pendingGameRequestIds.clear();
 
@@ -2622,20 +3017,47 @@ async function loadSavedGames() {
       let joinedGameStateLoaded = false;
       if (membershipError) {
         console.warn("RALLY: Could not load your joined-game status:", membershipError);
+        for (const id of previouslyJoinedIds) joinedGameIds.add(id);
       } else {
         joinedGameStateLoaded = true;
         for (const membership of (memberships || [])) {
-          if (membership.game_id) joinedGameIds.add(String(membership.game_id));
+          if (membership.game_id) {
+            const gameId=String(membership.game_id);
+            joinedGameIds.add(gameId);
+            joinHandoffReasons.delete(gameId);
+            joinFailureAttempts.delete(gameId);
+          }
         }
       }
       const { data: joinRequests, error: joinRequestsError } =
         await supabase.rpc("get_my_rally_game_join_requests");
+      let joinRequestStateLoaded = false;
       if (joinRequestsError) {
         console.warn("RALLY: Could not load your pending game requests:", joinRequestsError);
+        for (const id of previouslyPendingIds) pendingGameRequestIds.add(id);
       } else {
+        joinRequestStateLoaded = true;
         for (const joinRequest of (joinRequests || [])) {
-          if (joinRequest.game_id) pendingGameRequestIds.add(String(joinRequest.game_id));
+          if (joinRequest.game_id) {
+            const gameId=String(joinRequest.game_id);
+            pendingGameRequestIds.add(gameId);
+            joinHandoffReasons.delete(gameId);
+            joinFailureAttempts.delete(gameId);
+          }
         }
+      }
+      if(sameUser&&joinedGameStateLoaded&&joinRequestStateLoaded){
+        for(const gameId of previouslyPendingIds){
+          const wasPending=pendingGameRequestIds.has(gameId);
+          const isJoined=joinedGameIds.has(gameId);
+          if(isJoined){
+            joinHandoffReasons.delete(gameId);
+            if(!previouslyJoinedIds.has(gameId))notifyJoinRequestResponse(gameId,true);
+          }else if(!wasPending){
+            notifyJoinRequestResponse(gameId,false);
+          }
+        }
+        persistJoinRecoveryState();
       }
       window.rallyNearbyGames?.trackJoinedGames([...joinedGameIds]);
       window.dispatchEvent(new CustomEvent("rally:games-joined-state", {
