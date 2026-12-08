@@ -1,0 +1,35 @@
+.rally-notification-wrap{position:relative;display:flex;align-items:center}
+.rally-notification-button{position:relative;min-width:42px;padding:8px 11px;border:1px solid #294563;border-radius:4px;background:#091e39;color:#eaf4ff;font-size:19px;line-height:1;cursor:pointer}
+.rally-notification-button:hover,.rally-notification-button[aria-expanded=true]{border-color:#08b9f0;color:#8ceaff}
+.rally-notification-count{position:absolute;top:-7px;right:-7px;min-width:18px;height:18px;padding:2px 4px;border-radius:20px;background:#08b9f0;color:#04152d;font-size:10px;font-weight:900;text-align:center}
+.rally-notification-count[hidden]{display:none}
+.rally-notification-panel{position:absolute;z-index:10020;top:calc(100% + 10px);right:0;width:min(380px,calc(100vw - 28px));max-height:min(70vh,560px);overflow:auto;padding:14px;border:1px solid #31516f;border-radius:12px;background:#091e39;box-shadow:0 20px 50px #0008;color:#f3f8ff}
+.rally-notification-panel[hidden]{display:none}
+.rally-feature-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.rally-feature-heading h2{margin:0;font-size:15px}
+.rally-feature-heading button,.rally-notification-open{border:0;background:transparent;color:#8ceaff;cursor:pointer;font:inherit}
+.rally-notification-item{display:grid;gap:5px;padding:11px 8px;border-top:1px solid #234365;color:#d9eafa;text-align:left}
+.rally-notification-item.unread{background:#12304d}
+.rally-notification-item strong{font-size:12px}
+.rally-notification-item span,.rally-notification-item time{font-size:11px;line-height:1.45;color:#a9bed6}
+.rally-feature-empty,.rally-feature-status{margin:8px 0;color:#a9bed6;font-size:12px;line-height:1.55}
+.rally-feature-status.error{color:#ffd166}
+.rally-game-safety-actions,.rally-player-safety-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}
+.rally-game-safety-actions button,.rally-player-safety-actions button,.rally-blocked-item button{padding:7px 10px;border:1px solid #34516f;border-radius:4px;background:#0b2342;color:#d9eafa;font-size:11px;cursor:pointer}
+.rally-game-safety-actions button:hover,.rally-player-safety-actions button:hover,.rally-blocked-item button:hover{border-color:#08b9f0;color:#8ceaff}
+.rally-report-form{display:grid;gap:10px;margin-top:12px;padding:13px;border:1px solid #31516f;border-radius:10px;background:#091e39}
+.rally-report-form[hidden]{display:none}
+.rally-report-form label{display:grid;gap:5px;color:#a9bed6;font-size:11px}
+.rally-report-form select,.rally-report-form textarea{width:100%;padding:10px;border:1px solid #31516f;border-radius:6px;background:#06152b;color:#f3f8ff;font:inherit}
+.rally-report-form textarea{min-height:84px;resize:vertical}
+.rally-report-form-actions{display:flex;gap:8px}
+.rally-report-form-actions button{min-height:38px;padding:8px 12px}
+.rally-blocked-list{display:grid;gap:8px}
+.rally-blocked-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border:1px solid rgba(132,177,211,.16);border-radius:10px}
+.rally-blocked-item strong{color:#f1f7ff;font-size:12px}
+.rally-capacity .chip.almost-full{border-color:#d6a53c;color:#ffd166}
+.game .waitlist-chip{border-color:#08b9f0;background:#123c5d;color:#a9f0ff}
+.game .chip.full{border-color:#b75f5f;color:#ffd0d0}
+.rally-report-privacy{margin:0;color:#a9bed6;font-size:11px;line-height:1.55}
+@media(max-width:720px){.rally-notification-wrap{width:100%}.rally-notification-panel{position:fixed;top:72px;right:12px;width:min(380px,calc(100vw - 24px));max-height:calc(100vh - 94px)}}
+@media(max-width:480px){.rally-game-safety-actions button{flex:1 1 120px}.rally-report-form-actions{flex-direction:column}.rally-report-form-actions button{width:100%}}

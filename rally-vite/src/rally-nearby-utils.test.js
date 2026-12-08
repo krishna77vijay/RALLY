@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {
   haversineDistanceKm,
   isValidCoordinates,
+  isValidManualVenueLocation,
   selectConfidentGeocodeResult,
   sortNearbyGames,
 } from './rally-nearby-utils.js'
@@ -13,6 +14,12 @@ test('validates geographic coordinate bounds', () => {
   assert.equal(isValidCoordinates(91, 0), false)
   assert.equal(isValidCoordinates(0, -181), false)
   assert.equal(isValidCoordinates(Number.NaN, 0), false)
+})
+
+test('requires a venue name and a human-readable public area for manual listings', () => {
+  assert.equal(isValidManualVenueLocation('Riverside Sports Centre', 'Adyar, Chennai'), true)
+  assert.equal(isValidManualVenueLocation('  ', 'Adyar, Chennai'), false)
+  assert.equal(isValidManualVenueLocation('Sports Centre', '12345'), false)
 })
 
 test('calculates Haversine distance for known locations and the antimeridian', () => {

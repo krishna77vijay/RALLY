@@ -13,6 +13,17 @@ export function isValidCoordinates(latitude, longitude) {
   )
 }
 
+export function isValidManualVenueLocation(venueName, area) {
+  const name = typeof venueName === 'string' ? venueName.trim() : ''
+  const locationArea = typeof area === 'string' ? area.trim() : ''
+  return (
+    name.length >= 3 &&
+    locationArea.length >= 3 &&
+    !/^\d+$/.test(name) &&
+    !/^\d+$/.test(locationArea)
+  )
+}
+
 export function selectConfidentGeocodeResult(locations) {
   if (!Array.isArray(locations) || locations.length === 0) return null
 

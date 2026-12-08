@@ -1,4 +1,5 @@
 import {
+  isValidManualVenueLocation,
   isValidCoordinates,
   selectConfidentGeocodeResult,
   sortNearbyGames,
@@ -6,6 +7,7 @@ import {
 
 const GEOAPIFY_API_KEY = import.meta.env.VITE_GEOAPIFY_API_KEY?.trim() || ''
 const VERIFIED_VENUES = new Map()
+const MANUAL_VENUES = new Set()
 const pendingNearbyJoinIds = new Map()
 const RADIUS_OPTIONS = [5, 10, 25]
 const LOCATION_PROMPT_DELAY_MS = 150_000
@@ -22,6 +24,10 @@ const eventProperties = new Set([
 
 function normalizeVenue(venue) {
   return venue.trim().replace(/\s+/g, ' ').toLowerCase()
+}
+
+function getVenueKey(venueName, area) {
+  return `${normalizeVenue(venueName)}|${normalizeVenue(area)}`
 }
 
 function getSavedLocationKey(userId) {
@@ -132,7 +138,11 @@ async function geocodeLocation(query) {
   }
 
   const url = new URL('https://api.geoapify.com/v1/geocode/search')
-  url.searchParams.set('text', `${query.trim()}, Chennai, Tamil Nadu, India`)
+  const searchText = query.trim()
+  const chennaiQuery = /\bchennai\b/i.test(searchText)
+    ? `${searchText}, Tamil Nadu, India`
+    : `${searchText}, Chennai, Tamil Nadu, India`
+  url.searchParams.set('text', chennaiQuery)
   url.searchParams.set('limit', '10')
   url.searchParams.set('lang', 'en')
   url.searchParams.set('apiKey', GEOAPIFY_API_KEY)
@@ -298,7 +308,11 @@ async function searchNearbyGames(
 
     window.dispatchEvent(
       new CustomEvent('rally:nearby-results', {
-        detail: { active: true, radiusKm },
+        detail: {
+          active: true,
+          radiusKm,
+          results: results.map(({ id, distanceKm }) => ({ id, distanceKm })),
+        },
       }),
     )
   } catch (error) {
@@ -582,36 +596,48 @@ function setupNearbyControls() {
 
 function setupVenueVerification() {
   const venueInput = document.getElementById('newVenue')
-  if (!venueInput) return
+  const areaInput = document.getElementById('newVenueArea')
+  if (!venueInput || !areaInput) return
 
   const control = document.createElement('div')
   control.className = 'venue-geocode-control'
   control.innerHTML = `
-    <p>RALLY will check this venue with Geoapify when you publish. If it cannot confidently match it, you can choose the correct result below.</p>
+    <p>RALLY checks venue suggestions before publishing. If lookup fails, you can still list the public venue and neighbourhood manually without a map pin.</p>
     <button class="secondary venue-geocode-button" type="button">Check venue now</button>
     <select class="venue-geocode-choices" aria-label="Choose the matching venue" hidden></select>
     <button class="secondary venue-geocode-confirm" type="button" disabled>Confirm venue</button>
+    <button class="secondary venue-geocode-manual" type="button" hidden>Use manual venue details</button>
     <p class="venue-geocode-status" role="status" aria-live="polite"></p>
   `
   venueInput.closest('.field')?.insertAdjacentElement('afterend', control)
   venueControls = {
     input: venueInput,
+    area: areaInput,
     root: control,
     verify: control.querySelector('.venue-geocode-button'),
     choices: control.querySelector('.venue-geocode-choices'),
     confirm: control.querySelector('.venue-geocode-confirm'),
+    manual: control.querySelector('.venue-geocode-manual'),
     status: control.querySelector('.venue-geocode-status'),
   }
 
-  venueInput.addEventListener('input', () => {
-    VERIFIED_VENUES.delete(normalizeVenue(venueInput.value))
+  const invalidateVenue = () => {
+    const key = getVenueKey(venueInput.value, areaInput.value)
+    VERIFIED_VENUES.delete(key)
+    MANUAL_VENUES.delete(key)
     venueControls.confirm.disabled = true
+    venueControls.manual.hidden = true
     venueControls.choices.hidden = true
-    venueControls.status.textContent = 'Address changed. It will be checked when you publish.'
-  })
+    venueControls.status.textContent = 'Venue details changed. Verify the updated venue or choose manual entry.'
+  }
+  venueInput.addEventListener('input', invalidateVenue)
+  areaInput.addEventListener('input', invalidateVenue)
   venueControls.verify.addEventListener('click', async () => {
-    const venue = venueInput.value.trim()
-    const confirmedVenue = VERIFIED_VENUES.get(normalizeVenue(venue))
+    const venueName = venueInput.value.trim()
+    const area = areaInput.value.trim()
+    const venue = `${venueName}, ${area}`
+    const key = getVenueKey(venueName, area)
+    const confirmedVenue = VERIFIED_VENUES.get(key)
     if (confirmedVenue) {
       venueControls.status.textContent =
         'This unchanged venue is already verified. Edit the address to choose a different result.'
@@ -622,22 +648,25 @@ function setupVenueVerification() {
     venueControls.choices.replaceChildren()
     venueControls.choices.hidden = true
     venueControls.confirm.disabled = true
+    venueControls.manual.hidden = true
     venueControls.status.textContent = 'Checking this public venue…'
     try {
       const locations = await geocodeLocation(venue)
-      if (normalizeVenue(venueInput.value) !== normalizeVenue(venue)) {
+      if (getVenueKey(venueInput.value, areaInput.value) !== key) {
         venueControls.status.textContent =
-          'The venue address changed. Verify the updated address before confirming.'
+          'The venue details changed. Verify the updated details before confirming.'
         return
       }
       venueControls.locations = locations
       showVenueCandidates(venueControls.choices, locations)
       venueControls.confirm.disabled = true
+      venueControls.manual.hidden = locations.length > 0
       venueControls.status.textContent = locations.length
         ? 'Select the correct result, then confirm the venue.'
-        : 'No matching venue found. Correct the address and retry.'
+        : 'No matching venue found. Correct the venue details or continue with manual entry.'
     } catch (error) {
       venueControls.status.textContent = error.message
+      venueControls.manual.hidden = false
     } finally {
       venueControls.verify.disabled = false
     }
@@ -648,20 +677,38 @@ function setupVenueVerification() {
   venueControls.confirm.addEventListener('click', () => {
     const location = venueControls.locations?.[Number(venueControls.choices.value)]
     if (!location || !isValidCoordinates(location.latitude, location.longitude)) return
-    VERIFIED_VENUES.set(normalizeVenue(venueInput.value), {
+    VERIFIED_VENUES.set(getVenueKey(venueInput.value, areaInput.value), {
       latitude: location.latitude,
       longitude: location.longitude,
     })
     venueControls.status.textContent = `Confirmed: ${location.label}`
     venueControls.choices.hidden = true
+    venueControls.manual.hidden = true
+  })
+  venueControls.manual.addEventListener('click', () => {
+    const venueName = venueInput.value.trim()
+    const area = areaInput.value.trim()
+    if (!isValidManualVenueLocation(venueName, area)) {
+      venueControls.status.textContent =
+        'Enter a venue name and a neighbourhood or city of at least three characters before using manual entry.'
+      return
+    }
+    const key = getVenueKey(venueName, area)
+    VERIFIED_VENUES.delete(key)
+    MANUAL_VENUES.add(key)
+    venueControls.choices.hidden = true
+    venueControls.manual.hidden = true
+    venueControls.status.textContent =
+      'Manual venue saved without coordinates. Players can find it by name or area; nearby-distance search needs a verified location.'
   })
 }
 
-async function resolveVenueCoordinates(venue) {
-  if (typeof venue !== 'string' || venue.trim().length < 3) {
-    throw new Error('Enter a complete public venue address.')
+async function resolveVenueCoordinates(venueName, area) {
+  if (!isValidManualVenueLocation(venueName, area)) {
+    throw new Error('Enter a public venue name and neighbourhood or city of at least three characters.')
   }
-  const key = normalizeVenue(venue)
+  const key = getVenueKey(venueName, area)
+  if (MANUAL_VENUES.has(key)) return null
   const confirmedVenue = VERIFIED_VENUES.get(key)
   if (confirmedVenue) return confirmedVenue
 
@@ -672,9 +719,9 @@ async function resolveVenueCoordinates(venue) {
   }
 
   try {
-    const locations = await geocodeLocation(venue)
-    if (venueControls && normalizeVenue(venueControls.input.value) !== key) {
-      throw new Error('The venue changed while it was being checked. Publish again to verify the updated address.')
+    const locations = await geocodeLocation(`${venueName}, ${area}`)
+    if (venueControls && getVenueKey(venueControls.input.value, venueControls.area.value) !== key) {
+      throw new Error('The venue changed while it was being checked. Publish again to verify the updated details.')
     }
 
     const match = selectConfidentGeocodeResult(locations)
@@ -682,14 +729,15 @@ async function resolveVenueCoordinates(venue) {
       if (venueControls) {
         venueControls.locations = locations
         showVenueCandidates(venueControls.choices, locations)
+        venueControls.manual.hidden = false
         venueControls.status.textContent = locations.length
           ? 'Geoapify found multiple or uncertain matches. Choose the correct venue and confirm it, then publish again.'
-          : 'Geoapify could not find this venue. Correct the address and retry.'
+          : 'Geoapify could not find this venue. Correct the details or continue with manual entry.'
       }
       throw new Error(
         locations.length
-          ? 'Geoapify could not confidently identify one venue. Choose the correct result, confirm it, and publish again.'
-          : 'Geoapify could not find this venue. Correct the public venue address and try again.',
+        ? 'Geoapify could not confidently identify one venue. Choose the correct result and confirm it, or use manual entry.'
+        : 'Geoapify could not find this venue. Correct the venue details or use manual entry.',
       )
     }
 
@@ -704,7 +752,10 @@ async function resolveVenueCoordinates(venue) {
     }
     return coordinates
   } catch (error) {
-    if (venueControls) venueControls.status.textContent = error.message
+    if (venueControls) {
+      venueControls.status.textContent = error.message
+      venueControls.manual.hidden = false
+    }
     throw error
   }
 }
@@ -714,16 +765,26 @@ function decorateNearbyCards(cardsRoot) {
   const cards = [...cardsRoot.querySelectorAll('[data-card-id]')]
   const matches = cards
     .filter((card) => activeNearbyResults.has(String(card.dataset.cardId)))
-    .sort(
-      (left, right) =>
-        activeNearbyResults.get(String(left.dataset.cardId)) -
-        activeNearbyResults.get(String(right.dataset.cardId)),
-    )
+    .sort((left, right) => {
+      const sortBy = document.getElementById('gameSort')?.value || 'nearest'
+      if (sortBy === 'available') {
+        return (Number(right.dataset.spots) || 0) - (Number(left.dataset.spots) || 0)
+      }
+      if (sortBy === 'soonest') {
+        const leftStart = new Date(left.dataset.startsAt || '').getTime()
+        const rightStart = new Date(right.dataset.startsAt || '').getTime()
+        return (Number.isFinite(leftStart) ? leftStart : Number.POSITIVE_INFINITY) -
+          (Number.isFinite(rightStart) ? rightStart : Number.POSITIVE_INFINITY)
+      }
+      return activeNearbyResults.get(String(left.dataset.cardId)) -
+        activeNearbyResults.get(String(right.dataset.cardId))
+    })
 
   for (const card of cards) {
     const distance = activeNearbyResults.get(String(card.dataset.cardId))
     card.hidden = !Number.isFinite(distance)
     if (!Number.isFinite(distance)) continue
+    card.dataset.distanceKm = String(distance)
     const details = card.querySelector('.details')
     if (!details) continue
     let distanceLabel = details.querySelector('.nearby-distance')
@@ -1020,6 +1081,14 @@ function setupNearbyEventBridge() {
       activeRadiusKm = null
     } else {
       activeRadiusKm = Number(event.detail.radiusKm)
+      if (Array.isArray(event.detail.results)) {
+        activeNearbyResults = new Map(
+          event.detail.results.map((result) => [
+            String(result.id),
+            Number(result.distanceKm),
+          ]),
+        )
+      }
     }
     window.dispatchEvent(new Event('rally:request-render'))
   })

@@ -1017,9 +1017,13 @@ body.create-game-view #createBackdrop .modal{
 <label class="field"><span>SPORT</span><select id="sport"><option value="all">All sports</option><option>Basketball</option><option>Football</option><option>Badminton</option><option>Tennis</option><option>Pickleball</option><option>Cricket</option><option>Volleyball</option></select></label>
 <label class="field"><span>SKILL LEVEL</span><select id="skill"><option value="all">Any level</option><option>Beginner</option><option>Intermediate</option><option>Advanced</option></select></label>
 <label class="field"><span>WHEN</span><select id="when"><option value="all">Any time</option><option value="today">Today</option><option value="tomorrow">Tomorrow</option><option value="weekend">This weekend</option></select></label>
+<label class="field"><span>DATE</span><input id="discoveryDate" type="date" aria-label="Game date"></label>
+<label class="field"><span>TIME OF DAY</span><select id="timeOfDay"><option value="all">Any time of day</option><option value="morning">Morning · 5 am–noon</option><option value="afternoon">Afternoon · noon–5 pm</option><option value="evening">Evening · 5–10 pm</option><option value="night">Night · 10 pm–5 am</option></select></label>
+<label class="field"><span>AVAILABLE SPACES</span><select id="minimumSpots"><option value="0">Any number</option><option value="1">At least 1</option><option value="2">At least 2</option><option value="3">At least 3</option></select></label>
+<label class="field"><span>SORT BY</span><select id="gameSort"><option value="soonest">Soonest first</option><option value="nearest">Nearest first</option><option value="available">Most available spaces</option></select></label>
 <label class="field"><span>GENDER</span><select id="gameGender"><option value="all">Any eligible game</option><option value="all-genders">All genders</option><option value="girl">Female</option><option value="boy">Male</option></select></label>
 <label class="field"><span>VENUE TYPE</span><select id="area"><option value="all">Any venue type</option><option value="school">School / school court</option><option value="community_park">Community park</option><option value="sports_centre">Sports centre</option><option value="public_court">Public outdoor court</option><option value="indoor_gym">Indoor gym</option><option value="community_centre">Community centre</option><option value="other">Other</option></select></label>
-<label class="field"><span>SEARCH</span><input id="search" placeholder="Try “casual basketball”"></label><div class="actions"><button class="primary" id="apply">Search games</button><button class="secondary" id="reset">Reset</button></div>
+<label class="field"><span>SEARCH</span><input id="search" placeholder="Try “casual basketball”"></label><div class="actions"><button class="primary" id="apply">Search games</button><button class="secondary" id="reset">Clear filters</button></div>
 </div></aside>
 
 <section class="results">
@@ -1222,7 +1226,29 @@ body.create-game-view #createBackdrop .modal{
           const rotation=segment.rotateFrom+(segment.rotateTo-segment.rotateFrom)*t;
           frames.push({transform:`translate(${x}px,${y}px) rotate(${rotation}deg)`,offset:segment.start+(segment.end-segment.start)*t});
         }
+        const statusTile=[...$("mdetails").querySelectorAll(".game-detail-tile")].find(tile=>tile.firstElementChild?.textContent==="YOUR STATUS");
+        if(statusTile?.lastElementChild){
+          const id=String(active.id),entry=window.rallyWaitlistEntries?.get(id);
+          statusTile.lastElementChild.textContent=joinedGameIds.has(id)?"Joined":pendingGameRequestIds.has(id)?"Pending · waiting for host approval":entry?.status==="offered"?"Waitlist spot offered":entry?.status==="approval_pending"?"Waitlist · host approval pending":entry?.status==="waiting"?`Waitlisted · #${entry.position}`:"Not joined";
+        }
+        const waitlistActionButton=$("waitlistSecondaryAction");
+        if(waitlistActionButton){
+          const entry=window.rallyWaitlistEntries?.get(String(active.id));
+          waitlistActionButton.hidden=!["offered","waiting"].includes(entry?.status);
+          waitlistActionButton.textContent=entry?.status==="offered"?"Decline offer":"Leave waitlist";
+        }
+        const gameId=String(active.id),entry=window.rallyWaitlistEntries?.get(gameId);
+        const joined=joinedGameIds.has(gameId),pending=pendingGameRequestIds.has(gameId);
+        const needsSafety=active.databaseGame&&window.rallySafetyPreferences?.requirePreJoinCheck!==false&&!$("safetyCheck").checked;
+        if($("confirm")){
+          $("confirm").textContent=joined?"Joined":active.canDelete?"You’re the host":pending?"Pending · waiting for host":entry?.status==="offered"?"Accept offered spot":entry?.status==="approval_pending"?"Awaiting host approval":entry?.status==="waiting"?`Waitlisted · #${entry.position}`:joinHandoffReasons.has(gameId)?"Request status needs attention":joinFailureAttempts.has(gameId)?"Try Again":Number(active.spots)<=0?"Join waitlist":active.joinMode==="approval"?"Request to join":"Join game";
+          $("confirm").disabled=!active.databaseGame||(active.canDelete&&!joined)||joined||pending||joiningGameIds.has(gameId)||joinHandoffReasons.has(gameId)||window.rallyWaitlistUncertainIds?.has(gameId)||entry?.status==="waiting"||entry?.status==="approval_pending"||needsSafety;
+        }
       }
+      window.rallyUpdateGameDetailsAvailability=updateGameDetailsAvailability;
+      window.addEventListener("rally:open-game",event=>{
+        if(event.detail?.gameId)openGame(event.detail.gameId);
+      });
       return frames;
     };
     const animateFlightReturn=duration=>{
@@ -1476,7 +1502,8 @@ body.create-game-view #createBackdrop .modal{
         <div class="create-fields-grid">
           <label class="field"><span>DATE</span><input id="newDate" type="date" required></label>
           <label class="field"><span>START TIME</span><input id="newTime" type="time" required></label>
-          <label class="field create-field-full"><span>LOCATION / VENUE</span><input id="newVenue" type="text" required maxlength="160" autocomplete="street-address" aria-describedby="createVenuePrivacyHint" placeholder="e.g. Riverside Community Sports Centre"><small class="field-hint" id="createVenuePrivacyHint">Use a public or supervised venue. Players can see this location; never enter your home address or private contact details.</small></label>
+          <label class="field"><span>PUBLIC VENUE NAME</span><input id="newVenue" type="text" required minlength="3" maxlength="120" autocomplete="organization" aria-describedby="createVenuePrivacyHint" placeholder="e.g. Riverside Community Sports Centre"><small class="field-hint" id="createVenuePrivacyHint">Use a public or supervised venue. Players can see this location; never enter your home address or private contact details.</small></label>
+          <label class="field"><span>NEIGHBOURHOOD / CITY</span><input id="newVenueArea" type="text" required minlength="3" maxlength="100" autocomplete="address-level2" placeholder="e.g. Adyar, Chennai"><small class="field-hint">This helps players find smaller venues. Enter a public area, not a home address.</small></label>
           <label class="field create-field-full"><span>VENUE TYPE</span><select id="newVenueType" required><option value="" disabled selected>Choose a venue type</option><option value="school">School / school court</option><option value="community_park">Community park</option><option value="sports_centre">Sports centre</option><option value="public_court">Public outdoor court</option><option value="indoor_gym">Indoor gym</option><option value="community_centre">Community centre</option><option value="other">Other</option></select></label>
         </div>
       </section>
@@ -1516,6 +1543,8 @@ body.create-game-view #createBackdrop .modal{
 </div>
 
 <div class="backdrop" id="backdrop" role="dialog" aria-modal="true" aria-labelledby="mtitle"><div class="modal game-details-modal"><div class="modalhead game-details-head"><div><div class="eyebrow">GAME DETAILS</div><h2 id="mtitle">Request to join</h2><p id="intro"></p></div><button class="close" id="close" aria-label="Close game details">×</button></div><div class="game-details-layout"><section class="game-detail-main"><div class="game-detail-grid" id="mdetails"></div><p id="friendOnlyNotice" class="friend-only-notice" hidden>This is a friends-only game. Only people accepted as friends by the host can join.</p><div class="game-detail-safety"><strong>Before game day</strong><span>Check the public venue and age group. Keep your home address and private contact details private.</span></div><label class="safety-confirm" id="safetyConfirmWrap" hidden><input id="safetyCheck" type="checkbox"><span>I checked the venue and game details and will meet in a public place.</span></label></section><aside class="game-lineup-panel"><div class="game-lineup-kicker">THE LINE-UP</div><div class="game-lineup-title"><h3>Who’s playing</h3><span class="game-lineup-badge">GAME CREW</span></div><p class="game-lineup-copy">Get to know the organizer and check the available spots before game day.</p><div class="game-lineup-count" id="gameLineupCount"></div><div class="game-host-card" id="gameHostCard"></div><div class="game-lineup-note" id="gameLineupNote"></div></aside></div><section id="gameInvitePanel" class="game-collab-panel" hidden></section><section id="gameChatPanel" class="game-collab-panel game-chat-panel" hidden><div class="game-collab-heading"><div><span class="game-lineup-kicker">GAME CHAT</span><h3>Talk with your game crew</h3></div><span class="game-chat-safety">Keep it kind · no swearing</span></div><div id="gameChatMessages" class="game-chat-messages" role="log" aria-live="polite"></div><form id="gameChatForm" class="game-chat-form"><label class="sr-only" for="gameChatInput">Message your game crew</label><input id="gameChatInput" maxlength="500" autocomplete="off" placeholder="Write a message…"><button class="primary" type="submit">Send</button></form><p class="game-chat-hint">Messages are visible to the host and joined players. Common profanity is blocked.</p></section><div class="game-details-footer"><button class="secondary" id="cancel">Go back</button><button class="primary" id="confirm">Request to join</button></div><div class="status" id="status"></div></div></div>
+<script src="/rally-discovery-utils.js"></script>
+<script src="/rally-join-utils.js"></script>
 <script>
 const games=[
 {id:1,sport:"Basketball",icon:"🏀",title:"Casual half-court basketball",skill:"Beginner",when:"Today · 6:00 PM",area:"School court",venueType:"school",venue:"Main school sports court",spots:2,host:"Alex M.",initials:"AM",age:"Teen group (sample)",desc:"Friendly pickup game. New players are welcome; teams will be agreed before starting."},
@@ -1546,6 +1575,7 @@ function rallyNotify(message, kind="success") {
   stack.appendChild(item);
   setTimeout(() => item.remove(), 6500);
 }
+window.rallyNotify=rallyNotify;
 function getJoinRecoveryPanel() {
   let panel = $("joinRecoveryPanel");
   if (panel) return panel;
@@ -1558,6 +1588,7 @@ function getJoinRecoveryPanel() {
   return panel;
 }
 const joinRecoveryStoragePrefix="rally-join-recovery-v1:";
+const submitRallyJoin=window.rallyJoinUtils.createRallyJoinSubmitter();
 function persistJoinRecoveryState(){
   if(!currentUserId)return;
   try{
@@ -1611,8 +1642,9 @@ function setJoinRecoveryView(gameId, state, detail = "") {
   $("status").textContent = "";
 
   if (pending) {
-    panel.innerHTML = '<span class="join-recovery-indicator"><span aria-hidden="true">◷</span> Pending · Waiting for host</span><h3>Request sent!</h3><p>Your request has been sent successfully and received by RALLY. You’re waiting for the host to approve it. You aren’t officially part of the game until the host approves. We’ll let you know here when the host responds.</p>';
-    $("confirm").textContent = "Request pending";
+    updateGameDetailsStatus();
+    panel.innerHTML = '<span class="join-recovery-indicator"><span aria-hidden="true">◷</span> Pending · Waiting for host</span><h3>Request sent!</h3><p>Your request has been sent! You\'re now waiting for the host to approve it. We\'ll update you when they respond.</p><p>We received your request, but you have not officially joined this game yet.</p>';
+    $("confirm").textContent = "Request approval pending";
     $("confirm").disabled = true;
     return;
   }
@@ -1621,10 +1653,10 @@ function setJoinRecoveryView(gameId, state, detail = "") {
     return;
   }
   if (state === "failed") {
-    panel.innerHTML = `<span class="join-recovery-indicator"><span aria-hidden="true">!</span> Request not sent</span><h3>Couldn’t send your request</h3><p>Your join request couldn’t be sent, so the host has not received it. Check your connection and try again.</p>${detail ? `<p class="join-recovery-detail">${escapeHtml(detail)}</p>` : ""}<div class="join-recovery-actions"><button class="primary" type="button" data-join-retry>Try again</button><button class="secondary" type="button" data-join-back-details>Back to Game Details</button></div>`;
+    panel.innerHTML = `<span class="join-recovery-indicator"><span aria-hidden="true">!</span> Request not sent</span><h3>Couldn't send your request</h3><p>Your join request couldn't be sent, so the host has not received it. Check your connection and try again.</p><div class="join-recovery-actions"><button class="primary" type="button" data-join-retry>Try Again</button><button class="secondary" type="button" data-join-back-details>Back to Game Details</button></div>`;
     return;
   }
-  panel.innerHTML = `<span class="join-recovery-indicator"><span aria-hidden="true">!</span> Request status needs attention</span><h3>We couldn’t confirm your request</h3><p>We’re still unable to confirm your request. Please contact RALLY Support before trying again, so we can check its status.</p><p class="join-recovery-support-note">Support contact details aren’t configured in this app yet.</p><div class="join-recovery-actions"><button class="primary" type="button" data-join-check-status>Check request status</button><button class="secondary" type="button" data-join-back-details>Back to Game Details</button></div>`;
+  panel.innerHTML = `<span class="join-recovery-indicator"><span aria-hidden="true">!</span> Request status needs attention</span><h3>We couldn't confirm your request</h3><p>We're still unable to confirm your request. Please contact RALLY Support before trying again, so we can check its status.</p><p class="join-recovery-support-note">Support contact details aren't configured in this app yet.</p><div class="join-recovery-actions"><button class="primary" type="button" data-join-check-status>Check request status</button><button class="secondary" type="button" data-join-back-details>Back to Game Details</button></div>`;
 }
 function returnToGameDetails(gameId) {
   if (!active || String(active.id) !== String(gameId)) return;
@@ -1638,13 +1670,14 @@ function returnToGameDetails(gameId) {
   $("status").textContent = "";
   const handoffReason = joinHandoffReasons.get(String(gameId));
   if (handoffReason) {
-    $("status").textContent = "We’re still unable to confirm your request. Please contact RALLY Support before trying again, so we can check its status. Support contact details aren’t configured in this app yet.";
+    $("status").textContent = "We're still unable to confirm your request. Please contact RALLY Support before trying again, so we can check its status. Support contact details aren't configured in this app yet.";
     $("status").className = "status show error";
     $("confirm").disabled = true;
     $("confirm").textContent = "Request status needs attention";
   } else {
-    $("confirm").disabled = joinedGameIds.has(String(gameId)) || pendingGameRequestIds.has(String(gameId)) || Number(active.spots) <= 0 || (window.rallySafetyPreferences?.requirePreJoinCheck !== false && !$("safetyCheck").checked);
-    $("confirm").textContent = joinFailureAttempts.has(String(gameId)) ? "Try again" : active.joinMode === "approval" ? "Request to join" : "Join game";
+    const entry=window.rallyWaitlistEntries?.get(String(gameId));
+    $("confirm").disabled=joinedGameIds.has(String(gameId)) || pendingGameRequestIds.has(String(gameId)) || entry?.status==="waiting" || entry?.status==="approval_pending" || (window.rallySafetyPreferences?.requirePreJoinCheck !== false && !$("safetyCheck").checked);
+    $("confirm").textContent=entry?.status==="offered"?"Accept offered spot":entry?.status==="waiting"?`Waitlisted · #${entry.position}`:entry?.status==="approval_pending"?"Awaiting host approval":joinFailureAttempts.has(String(gameId)) ? "Try again" : Number(active.spots)<=0?"Join waitlist":active.joinMode === "approval" ? "Request to join" : "Join game";
   }
   loadGameCollaboration(gameId);
 }
@@ -1671,12 +1704,13 @@ function updateJoinStatusFromCheck(gameId, status) {
       document.querySelector(".game-details-layout").hidden = false;
       document.querySelector(".game-details-footer").hidden = false;
       $("status").textContent = wasPending
-        ? "The host approved your request. You’re officially part of the game."
+        ? "Joined — the host approved your request. You’re officially part of the game."
         : "You’re already part of this game.";
       $("status").className = "status show";
       $("confirm").textContent = "You’ve joined";
       $("confirm").disabled = true;
       updateGameDetailsAvailability();
+      updateGameDetailsStatus();
     }
     if (game&&wasPending) rallyNotify(`The host approved your request to join “${game.title}”.`);
     render();
@@ -1744,9 +1778,10 @@ function notifyJoinRequestResponse(gameId, approved) {
     document.querySelector(".game-details-layout").hidden = false;
     document.querySelector(".game-details-footer").hidden = false;
     $("status").textContent = approved
-      ? "The host approved your request. You’re officially part of the game."
+      ? "Joined — the host approved your request. You’re officially part of the game."
       : "The host declined your request. You haven’t joined this game.";
     $("status").className = `status show${approved ? "" : " error"}`;
+    updateGameDetailsStatus();
     $("confirm").textContent = approved ? "You’ve joined" : "Request again";
     $("confirm").disabled = approved || Number(active.spots) <= 0 || (window.rallySafetyPreferences?.requirePreJoinCheck !== false && !$("safetyCheck").checked);
     updateGameDetailsAvailability();
@@ -1819,29 +1854,97 @@ function filterRallyChatProfanity(text){
 function updatePendingGameCards(){
   document.querySelectorAll("[data-card-id]").forEach(card=>{
     const id=String(card.dataset.cardId);
+    const game=games.find(item=>String(item.id)===id);
+    if(game){
+      card.dataset.startsAt=game.startsAt||"";
+      card.dataset.spots=String(Math.max(0,Number(game.spots)||0));
+      card.dataset.venueType=game.venueType||"other";
+      card.dataset.skill=game.skill||"";
+      card.dataset.sport=game.sport||"";
+      card.dataset.totalSpots=String(Math.max(0,Number(game.totalSpots)||0));
+      const stateChip=card.querySelector(".chip.open");
+      if(stateChip){
+        const spaces=Math.max(0,Number(game.spots)||0);
+        stateChip.textContent=spaces===0?"Game full":spaces===1?"Almost full · 1 spot":`Open · ${spaces} spots`;
+        stateChip.classList.toggle("almost-full",spaces===1);
+        stateChip.classList.toggle("full",spaces===0);
+      }
+      const sideSpots=card.querySelector(".spots");
+      if(sideSpots){
+        const spaces=Math.max(0,Number(game.spots)||0);
+        sideSpots.textContent=spaces===0?"FULL":spaces===1?"1 spot left":`${spaces} open spots`;
+      }
+    }
     const pending=pendingGameRequestIds.has(id)&&!joinedGameIds.has(id);
     const chips=card.querySelector(".chips");
     const existingChip=chips?.querySelector(".pending-chip");
     if(pending&&chips&&!existingChip){
       const chip=document.createElement("span");
       chip.className="chip pending-chip";
-      chip.textContent="◷ REQUEST PENDING";
+      chip.textContent="◷ REQUEST APPROVAL PENDING";
       chips.appendChild(chip);
     }else if(!pending){
       existingChip?.remove();
     }
+    const waitlistEntry=window.rallyWaitlistEntries?.get(id);
+    let waitlistChip=chips?.querySelector(".waitlist-chip");
+    if(waitlistEntry&&chips){
+      if(!waitlistChip){waitlistChip=document.createElement("span");waitlistChip.className="chip waitlist-chip";chips.appendChild(waitlistChip);}
+      waitlistChip.textContent=waitlistEntry.status==="offered"?"SPOT OFFERED":waitlistEntry.status==="approval_pending"?"WAITLIST · HOST APPROVAL":`WAITLIST · #${waitlistEntry.position}`;
+    }else{
+      waitlistChip?.remove();
+    }
     const button=card.querySelector("[data-view-id]");
     if(button&&pending){
-      button.textContent="Request pending";
+      button.textContent="Request approval pending";
       button.classList.add("pending");
+    }else if(button&&waitlistEntry){
+      button.textContent=waitlistEntry.status==="offered"?"Accept offered spot":waitlistEntry.status==="approval_pending"?"Awaiting host approval":`Waitlist · #${waitlistEntry.position}`;
+      button.classList.add("pending");
+    }else if(button){
+      button.classList.remove("pending");
     }
   });
 }
 const renderWithPendingJoinState=render;
 render=function(){
-  renderWithPendingJoinState();
+  const originalGames=games.slice();
+  const filters={
+    sport:$("sport").value,
+    skill:$("skill").value,
+    venueType:$("area").value,
+    when:$("when").value,
+    date:$("discoveryDate").value,
+    timeOfDay:$("timeOfDay").value,
+    minimumSpots:$("minimumSpots").value,
+    search:$("search").value,
+    sortBy:$("gameSort").value
+  };
+  const discoveryGames=window.rallyDiscoveryUtils?.filterAndSortRallyGames
+    ?window.rallyDiscoveryUtils.filterAndSortRallyGames(originalGames,filters,window.rallyNearbyDistances||new Map())
+    :originalGames;
+  games.splice(0,games.length,...discoveryGames);
+  try{
+    renderWithPendingJoinState();
+  }finally{
+    games.splice(0,games.length,...originalGames);
+  }
   updatePendingGameCards();
+  if(filters.sortBy==="nearest"&&!(window.rallyNearbyDistances?.size)){
+    const notice=$("stateNotice");
+    if(notice){
+      notice.textContent="Choose a location in Find games near you to sort by distance.";
+      notice.className="state-notice show";
+    }
+  }
 };
+window.rallyGameData=games;
+window.addEventListener("rally:nearby-results",event=>{
+  const distances=event.detail?.active&&Array.isArray(event.detail.results)
+    ?event.detail.results
+    :[];
+  window.rallyNearbyDistances=new Map(distances.map(result=>[String(result.id),Number(result.distanceKm)]));
+});
 function renderGameInvitations(items){
  const root=$("gameInvites");
  if(!root)return;
@@ -1889,7 +1992,7 @@ async function loadGameChat(gameId,requestToken=gameChatRequestToken){
  if(error)throw error;
  if(requestToken!==gameChatRequestToken||!active||String(active.id)!==String(gameId))return;
  const messages=data||[];
- root.innerHTML=messages.length?messages.map(message=>`<article class="game-chat-message ${message.sender_id===currentUserId?"mine":""}"><strong>${escapeHtml(message.sender_name||"RALLY player")}</strong><p>${escapeHtml(message.message)}</p><time>${escapeHtml(new Date(message.created_at).toLocaleString(undefined,{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}))}</time></article>`).join(""):'<p class="game-chat-empty">No messages yet. Say hello to your game crew.</p>';
+ root.innerHTML=messages.length?messages.map(message=>`<article class="game-chat-message ${message.sender_id===currentUserId?"mine":""}" data-sender-id="${escapeHtml(message.sender_id)}"><strong>${escapeHtml(message.sender_name||"RALLY player")}</strong><p>${escapeHtml(message.message)}</p><time>${escapeHtml(new Date(message.created_at).toLocaleString(undefined,{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}))}</time></article>`).join(""):'<p class="game-chat-empty">No messages yet. Say hello to your game crew.</p>';
  root.scrollTop=root.scrollHeight;
 }
 function ensureGameCompletionPanel(){
@@ -2119,6 +2222,9 @@ async function loadGameCollaboration(gameId){
 function openGame(id){
   active=games.find(g=>String(g.id)===String(id));
   if(!active)return;
+  const gameModal=document.querySelector(".game-details-modal");
+  gameModal.dataset.gameId=String(active.id);
+  gameModal.dataset.hostId=String(active.hostId||"");
   const recoveryPanel=$("joinRecoveryPanel");
   if(recoveryPanel)recoveryPanel.hidden=true;
   document.querySelector(".game-details-layout").hidden=false;
@@ -2132,6 +2238,7 @@ function openGame(id){
     ["VENUE TYPE",escapeHtml(venueTypeLabels[active.venueType]||"Other")],
     ["SKILL LEVEL",escapeHtml(active.skill)],
     ["SPOTS LEFT",String(Math.max(0,Number(active.spots)||0))],
+    ["TOTAL CAPACITY",String(Math.max(0,Number(active.totalSpots)||0))],
     ["AGE RANGE",escapeHtml(active.age)],
     ["GENDER ELIGIBILITY",active.genderEligibility==="girl"?"Female":active.genderEligibility==="boy"?"Male":"All genders"],
     ["JOIN METHOD",active.joinMode==="approval"?"Request host approval":"Join instantly"],
@@ -2152,15 +2259,61 @@ function openGame(id){
   const key=String(active.id);
   const alreadyJoined=active.databaseGame&&joinedGameIds.has(key);
   const requestPending=active.databaseGame&&pendingGameRequestIds.has(key);
+  const waitlistEntry=window.rallyWaitlistEntries?.get(key);
+  let waitlistActionButton=$("waitlistSecondaryAction");
+  if(!waitlistActionButton){
+    waitlistActionButton=document.createElement("button");
+    waitlistActionButton.id="waitlistSecondaryAction";
+    waitlistActionButton.className="secondary";
+    waitlistActionButton.type="button";
+    $("confirm").before(waitlistActionButton);
+    waitlistActionButton.onclick=async()=>{
+      const currentId=String(active?.id||"");
+      const entry=window.rallyWaitlistEntries?.get(currentId);
+      if(!entry||joiningGameIds.has(currentId))return;
+      joiningGameIds.add(currentId);
+      waitlistActionButton.disabled=true;
+      try{
+        const {data,error}=entry.status==="offered"
+          ?await window.rallySupabase.rpc("respond_rally_game_waitlist_offer",{p_entry_id:entry.entry_id,p_accept:false})
+          :await window.rallySupabase.rpc("leave_rally_game_waitlist",{p_entry_id:entry.entry_id});
+        if(error)throw error;
+        if(entry.status==="offered"&&data?.expired){
+          $("status").textContent="This waitlist offer expired. RALLY is checking the next eligible player.";
+        }else{
+          $("status").textContent=entry.status==="offered"?"You declined the waitlist offer.":"You left the waitlist.";
+        }
+        $("status").className="status show";
+        await window.rallyPlatformFeatures?.refreshWaitlist?.();
+        await refreshGameSpots();
+      }catch(error){
+        console.error("RALLY could not update the waitlist:",error);
+        $("status").textContent=error?.code==="42883"||error?.code==="PGRST202"
+          ?"Waitlists need the RALLY Supabase migration. Apply it, then refresh."
+          :error.message||"Your waitlist could not be updated. Check your connection and try again.";
+        $("status").className="status show error";
+      }finally{
+        joiningGameIds.delete(currentId);
+        waitlistActionButton.disabled=false;
+        waitlistActionButton.hidden=!["offered","waiting"].includes(window.rallyWaitlistEntries?.get(currentId)?.status);
+      }
+    };
+  }
+  waitlistActionButton.hidden=!["offered","waiting"].includes(waitlistEntry?.status);
+  waitlistActionButton.textContent=waitlistEntry?.status==="offered"?"Decline offer":"Leave waitlist";
+  const currentStatus=alreadyJoined?"Joined":requestPending?"Pending · waiting for host approval":waitlistEntry?.status==="offered"?"Waitlist spot offered":waitlistEntry?.status==="approval_pending"?"Waitlist · host approval pending":waitlistEntry?.status==="waiting"?`Waitlisted · #${waitlistEntry.position}`:"Not joined";
+  detailItems.push(["YOUR STATUS",escapeHtml(currentStatus)]);
+  $("mdetails").innerHTML=detailItems.map(([label,value])=>`<div class="game-detail-tile"><span>${label}</span><strong>${value}</strong></div>`).join("");
   const requiresSafety=active.databaseGame&&window.rallySafetyPreferences?.requirePreJoinCheck!==false;
   $("safetyConfirmWrap").hidden=!requiresSafety;
   $("safetyCheck").checked=false;
-  $("safetyCheck").onchange=()=>{const currentId=String(active?.id);$("confirm").disabled=!$("safetyCheck").checked||joinedGameIds.has(currentId)||pendingGameRequestIds.has(currentId)||joiningGameIds.has(currentId)||joinHandoffReasons.has(currentId)||Number(active?.spots)<=0};
-  $("confirm").disabled=!active.databaseGame||alreadyJoined||requestPending||joiningGameIds.has(key)||joinHandoffReasons.has(key)||active.spots<=0||requiresSafety;
-  $("confirm").textContent=!active.databaseGame?"Demo game":alreadyJoined?"You’ve joined":requestPending?"Request pending":joinHandoffReasons.has(key)?"Request status needs attention":joinFailureAttempts.has(key)?"Try again":active.spots<=0?"Game full":active.joinMode==="approval"?"Request to join":"Join game";
+  $("safetyCheck").onchange=()=>{const currentId=String(active?.id),entry=window.rallyWaitlistEntries?.get(currentId);$("confirm").disabled=!$("safetyCheck").checked||joinedGameIds.has(currentId)||pendingGameRequestIds.has(currentId)||joiningGameIds.has(currentId)||joinHandoffReasons.has(currentId)||entry?.status==="waiting"||entry?.status==="approval_pending"};
+  $("confirm").disabled=!active.databaseGame||(active.canDelete&&!alreadyJoined)||alreadyJoined||requestPending||joiningGameIds.has(key)||joinHandoffReasons.has(key)||window.rallyWaitlistUncertainIds?.has(key)||waitlistEntry?.status==="waiting"||waitlistEntry?.status==="approval_pending"||requiresSafety;
+  $("confirm").textContent=!active.databaseGame?"Demo game":alreadyJoined?"Joined":active.canDelete?"You’re the host":requestPending?"Pending · waiting for host":waitlistEntry?.status==="offered"?"Accept offered spot":waitlistEntry?.status==="approval_pending"?"Awaiting host approval":waitlistEntry?.status==="waiting"?`Waitlisted · #${waitlistEntry.position}`:joinHandoffReasons.has(key)?"Request status needs attention":joinFailureAttempts.has(key)?"Try Again":active.spots<=0?"Join waitlist":active.joinMode==="approval"?"Request to join":"Join game";
   $("backdrop").scrollTop=0;
   $("backdrop").querySelector(".game-details-modal").scrollTop=0;
   $("backdrop").classList.add("show");
+  window.dispatchEvent(new CustomEvent("rally:game-opened",{detail:{gameId:String(active.id),hostId:String(active.hostId||""),isHost:!!active.canDelete}}));
   loadGameCollaboration(active.id);
   if(joinHandoffReasons.has(key))setJoinRecoveryView(key,"handoff");
   else if(requestPending)setJoinRecoveryView(key,"pending");
@@ -2170,12 +2323,38 @@ function updateGameDetailsAvailability(){
   const spotTile=[...$("mdetails").querySelectorAll(".game-detail-tile")].find(tile=>tile.firstElementChild?.textContent==="SPOTS LEFT");
   if(spotTile?.lastElementChild)spotTile.lastElementChild.textContent=String(Math.max(0,Number(active.spots)||0));
   if($("gameLineupCount"))$("gameLineupCount").textContent=`${Math.max(0,Number(active.spots)||0)} open player spots`;
-  if($("gameLineupNote"))$("gameLineupNote").textContent=joinedGameIds.has(String(active.id))
-    ?"You’ve joined this game. The roster will update as other players join."
-    :"Join the game to take one of the open spots.";
+  if($("gameLineupNote")){
+    const entry=window.rallyWaitlistEntries?.get(String(active.id));
+    $("gameLineupNote").textContent=joinedGameIds.has(String(active.id))
+      ?"You’ve joined this game. The roster will update as other players join."
+      :entry?.status==="offered"?"A spot is reserved for you. Accept it before the offer expires."
+      :entry?.status==="approval_pending"?"You accepted the waitlist offer. The host still needs to approve your request."
+      :entry?.status==="waiting"?`You’re on the waitlist at position ${entry.position}.`
+      :Number(active.spots)<=0?"This game is full. Join the waitlist for the next available spot."
+      :"Join the game to take one of the open spots.";
+  }
 }
-function close(){ $("backdrop").classList.remove("show");gameChatRequestToken++;if(gameChatRefreshTimer){clearInterval(gameChatRefreshTimer);gameChatRefreshTimer=null;}if(gameCompletionRefreshTimer){clearInterval(gameCompletionRefreshTimer);gameCompletionRefreshTimer=null;}if(gameCompletionCountdownTimer){clearInterval(gameCompletionCountdownTimer);gameCompletionCountdownTimer=null;}gameCompletionState=null; }function reset(){["sport","skill","when","area","gameGender"].forEach(id=>$(id).value="all");$("search").value="";render()}
- $("apply").onclick=render;$("reset").onclick=reset;["sport","skill","when","area","gameGender"].forEach(id=>$(id).onchange=render);$("search").onkeydown=e=>{if(e.key==="Enter")render()};$("close").onclick=close;$("cancel").onclick=close;$("backdrop").onclick=e=>{if(e.target===$("backdrop"))close()};document.onkeydown=e=>{if(e.key==="Escape")close()};
+function updateGameDetailsStatus(){
+  if(!active)return;
+  const statusTile=[...$("mdetails").querySelectorAll(".game-detail-tile")]
+    .find(tile=>tile.firstElementChild?.textContent==="YOUR STATUS");
+  if(!statusTile?.lastElementChild)return;
+  const id=String(active.id);
+  const entry=window.rallyWaitlistEntries?.get(id);
+  statusTile.lastElementChild.textContent=joinedGameIds.has(id)
+    ?"Joined"
+    :pendingGameRequestIds.has(id)
+      ?"Pending · waiting for host approval"
+      :entry?.status==="offered"
+        ?"Waitlist spot offered"
+        :entry?.status==="approval_pending"
+          ?"Waitlist · host approval pending"
+          :entry?.status==="waiting"
+            ?`Waitlisted · #${entry.position}`
+            :"Not joined";
+}
+function close(){ $("backdrop").classList.remove("show");gameChatRequestToken++;if(gameChatRefreshTimer){clearInterval(gameChatRefreshTimer);gameChatRefreshTimer=null;}if(gameCompletionRefreshTimer){clearInterval(gameCompletionRefreshTimer);gameCompletionRefreshTimer=null;}if(gameCompletionCountdownTimer){clearInterval(gameCompletionCountdownTimer);gameCompletionCountdownTimer=null;}gameCompletionState=null; }function reset(){["sport","skill","when","area","gameGender"].forEach(id=>$(id).value="all");["discoveryDate","timeOfDay","minimumSpots"].forEach(id=>$(id).value=["discoveryDate"].includes(id)?"":"all");$("gameSort").value="soonest";$("search").value="";document.querySelector(".nearby-clear")?.click();render()}
+ $("apply").onclick=render;$("reset").onclick=reset;["sport","skill","when","area","gameGender","discoveryDate","timeOfDay","minimumSpots","gameSort"].forEach(id=>$(id).addEventListener("change",render));$("search").onkeydown=e=>{if(e.key==="Enter")render()};$("close").onclick=close;$("cancel").onclick=close;$("backdrop").onclick=e=>{if(e.target===$("backdrop"))close()};document.onkeydown=e=>{if(e.key==="Escape")close()};
 $("gameInvitePanel").addEventListener("submit",async e=>{
   if(e.target.id!=="gameInviteForm")return;
   e.preventDefault();
@@ -2290,7 +2469,7 @@ async function submitJoinRequest(){
     $("status").textContent="Please confirm that you checked the game details and public venue before joining.";
     $("status").className="status show";return;
   }
-  if(game.spots<=0||joinedGameIds.has(id)||pendingGameRequestIds.has(id)||joiningGameIds.has(id))return;
+  if(joinedGameIds.has(id)||pendingGameRequestIds.has(id)||joiningGameIds.has(id))return;
   if(joinHandoffReasons.has(id)){
     setJoinRecoveryView(id,"handoff");
     return;
@@ -2303,6 +2482,7 @@ async function submitJoinRequest(){
   }
   joiningGameIds.add(id);
   $("confirm").disabled=true;
+  let waitlistAction=false;
   try{
     setJoinRecoveryView(id,"loading","Checking request status…");
     const {data:sessionData,error:sessionError}=await supabase.auth.getSession();
@@ -2334,83 +2514,175 @@ async function submitJoinRequest(){
       return;
     }
 
+    const waitlistEntry=window.rallyWaitlistEntries?.get(id);
+    if(waitlistEntry?.status==="waiting"||waitlistEntry?.status==="approval_pending"){
+      $("status").textContent=waitlistEntry.status==="approval_pending"
+        ?"Your waitlist spot is confirmed. The host still needs to approve your request."
+        :`You’re on the waitlist at position ${waitlistEntry.position}.`;
+      $("status").className="status show";
+      return;
+    }
+
+    if(waitlistEntry?.status==="offered"){
+      waitlistAction=true;
+      $("status").textContent="Responding to your waitlist offer…";
+      $("status").className="status show";
+      const {data,error}=await supabase.rpc("respond_rally_game_waitlist_offer",{
+        p_entry_id:waitlistEntry.entry_id,
+        p_accept:true
+      });
+      if(error)throw error;
+      if(data?.expired){
+        $("status").textContent=data?.ineligible
+          ?"Your eligibility changed, so this offer expired. RALLY is checking the next eligible player."
+          :"This waitlist offer expired. RALLY is checking the next eligible player.";
+        $("status").className="status show";
+        await window.rallyPlatformFeatures?.refreshWaitlist?.();
+        await loadSavedGames();
+        await refreshGameSpots();
+        return;
+      }else if(data?.approval_pending){
+        pendingGameRequestIds.add(id);
+        $("status").textContent="You accepted the spot. The host must approve your join request.";
+        $("status").className="status show";
+        setJoinRecoveryView(id,"pending");
+      }else if(data?.accepted){
+        joinedGameIds.add(id);
+        $("status").textContent="You’ve joined this game!";
+        $("status").className="status show";
+        rallyNotify(`You joined “${game.title}” from the waitlist.`);
+      }else{
+        throw new Error("RALLY could not confirm your waitlist response.");
+      }
+      await window.rallyPlatformFeatures?.refreshWaitlist?.();
+      await loadSavedGames();
+      await refreshGameSpots();
+      return;
+    }
+
+    if(game.spots<=0){
+      waitlistAction=true;
+      $("status").textContent="Joining the waitlist…";
+      $("status").className="status show";
+      const {data,error}=await supabase.rpc("join_rally_game_waitlist",{p_game_id:id});
+      if(error)throw error;
+      if(!data?.entry_id||!data?.status)throw new Error("RALLY could not confirm your waitlist position.");
+      window.rallyWaitlistEntries=window.rallyWaitlistEntries||new Map();
+      window.rallyWaitlistEntries.set(id,{
+        entry_id:data.entry_id,
+        status:data.status,
+        position:Number(data.position)||1,
+        offered_until:data.offered_until||null
+      });
+      $("status").textContent=`You’re on the waitlist at position ${Number(data.position)||1}. We’ll notify you if a spot opens.`;
+      $("status").className="status show";
+      updateGameDetailsAvailability();
+      render();
+      return;
+    }
+
     const attempts=(joinFailureAttempts.get(id)||0)+1;
     joinFailureAttempts.set(id,attempts);
     setJoinRecoveryView(id,"loading",game.joinMode==="approval"?"Sending your request…":"Joining game…");
-    let submissionStarted=false;
-    try{
-      if(game.joinMode==="approval"){
-        submissionStarted=true;
-        const {data,error}=await supabase.rpc("request_rally_game_join",{p_game_id:id});
-        if(error)throw error;
-        if(data!=="pending")throw new Error("Your join request could not be confirmed.");
-        pendingGameRequestIds.add(id);
-        joinFailureAttempts.delete(id);
-        joinHandoffReasons.delete(id);
-        window.rallyNearbyGames?.trackJoinPending(game);
-        if(active&&String(active.id)===id)setJoinRecoveryView(id,"pending");
-        rallyNotify(`Your request to join “${game.title}” was sent.`);
-        render();
-        return;
-      }
-
-      submissionStarted=true;
-      const {data,error}=await supabase.rpc("join_game",{p_game_id:id});
-      if(error)throw error;
+    const outcome=await submitRallyJoin({
+      supabase,
+      gameId:id,
+      joinMode:game.joinMode,
+      readStatus:()=>getConfirmedJoinStatus(supabase,id)
+    });
+    if(outcome.status==="submitting")return;
+    if(outcome.status==="pending"){
+      pendingGameRequestIds.add(id);
+      joinFailureAttempts.delete(id);
+      joinHandoffReasons.delete(id);
+      window.rallyNearbyGames?.trackJoinPending(game);
+      if(active&&String(active.id)===id)setJoinRecoveryView(id,"pending");
+      rallyNotify(`Your request to join “${game.title}” was sent.`);
+      render();
+      return;
+    }
+    if(outcome.status==="joined"){
       joinedGameIds.add(id);
+      pendingGameRequestIds.delete(id);
       joinFailureAttempts.delete(id);
       joinHandoffReasons.delete(id);
       window.rallyNearbyGames?.trackJoinSuccess(game);
-      if(data&&typeof data.spots_left==="number")game.spots=data.spots_left;
       if(active&&String(active.id)===id){
         updateGameDetailsAvailability();
-        $("status").textContent="You’ve joined this game!";
+        updateGameDetailsStatus();
+        $("status").textContent="Joined — you’ve successfully joined this game.";
         $("status").className="status show";
-        $("confirm").textContent="You’ve joined";
+        $("confirm").textContent="Joined";
         $("confirm").disabled=true;
       }
       rallyNotify(`You joined “${game.title}”. It will now show as Joined on the game card.`);
       render();
       await loadGameCollaboration(id);
       try{await refreshGameSpots()}catch(spotError){console.warn("RALLY joined successfully, but spot counts could not refresh:",spotError);}
-    }catch(error){
-      console.error("RALLY join failed:",error);
-      if(!submissionStarted){
-        joinHandoffReasons.set(id,"uncertain");
-        setJoinRecoveryView(id,"handoff");
-        return;
-      }
-      try{
-        const status=await getConfirmedJoinStatus(supabase,id);
-        if(status!=="not_found"){
-          updateJoinStatusFromCheck(id,status);
-          return;
-        }
-      }catch(statusError){
-        console.error("RALLY could not confirm whether the join request was received:",statusError);
-        joinHandoffReasons.set(id,"uncertain");
-        setJoinRecoveryView(id,"handoff");
-        return;
-      }
-      if(attempts>=3){
-        joinHandoffReasons.set(id,"repeated-failure");
-        setJoinRecoveryView(id,"handoff");
-      }else{
-        if(active&&String(active.id)===id){
-          setJoinRecoveryView(id,"failed",error.message||"");
-        }
-      }
+      return;
+    }
+    if(outcome.status==="uncertain"){
+      console.error("RALLY could not confirm whether the join request was received:",outcome.statusError||outcome.error);
+      joinHandoffReasons.set(id,"uncertain");
+      setJoinRecoveryView(id,"handoff");
+      return;
+    }
+    console.error("RALLY join failed:",outcome.error);
+    if(attempts>=3){
+      joinHandoffReasons.set(id,"repeated-failure");
+      setJoinRecoveryView(id,"handoff");
+    }else if(active&&String(active.id)===id){
+      setJoinRecoveryView(id,"failed",outcome.error?.message||"");
     }
   }catch(error){
     console.error("RALLY could not start the join request:",error);
+    if(waitlistAction){
+      let verified=false;
+      try{
+        const status=await getConfirmedJoinStatus(supabase,id);
+        await window.rallyPlatformFeatures?.refreshWaitlist?.();
+        if(status==="joined"||status==="pending"){
+          updateJoinStatusFromCheck(id,status);
+          verified=true;
+        }else if(window.rallyWaitlistEntries?.has(id)){
+          const entry=window.rallyWaitlistEntries.get(id);
+          $("status").textContent=entry.status==="offered"
+            ?"Your spot offer is still available. You can respond again."
+            :entry.status==="approval_pending"
+              ?"Your waitlist spot is reserved while the host reviews your request."
+              :`Your waitlist position is ${entry.position}.`;
+          $("status").className="status show";
+          verified=true;
+        }else{
+          $("status").textContent=error?.code==="42883"||error?.code==="PGRST202"
+            ?"Waitlists need the RALLY notifications, safety and waitlist Supabase migration. Apply it, then refresh."
+            :"RALLY couldn’t confirm your waitlist update. Check your connection and refresh before trying again.";
+          $("status").className="status show error";
+          if(error?.code==="42883"||error?.code==="PGRST202"){
+            $("confirm").disabled=true;
+          }
+          verified=true;
+        }
+      }catch(statusError){
+        console.error("RALLY could not verify the waitlist status:",statusError);
+        window.rallyWaitlistUncertainIds=window.rallyWaitlistUncertainIds||new Set();
+        window.rallyWaitlistUncertainIds.add(id);
+        $("status").textContent="RALLY couldn’t confirm your waitlist update. Refresh the game status before trying again.";
+        $("status").className="status show error";
+        $("confirm").disabled=true;
+      }
+      if(verified)render();
+      return;
+    }
     joinHandoffReasons.set(id,"uncertain");
     setJoinRecoveryView(id,"handoff");
   }finally{
     joiningGameIds.delete(id);
     persistJoinRecoveryState();
     if(active&&String(active.id)===id&&!pendingGameRequestIds.has(id)&&!joinedGameIds.has(id)&&!joinHandoffReasons.has(id)){
-      $("confirm").disabled=game.spots<=0||(window.rallySafetyPreferences?.requirePreJoinCheck!==false&&!$("safetyCheck").checked);
-      $("confirm").textContent=joinFailureAttempts.has(id)?"Try again":game.joinMode==="approval"?"Request to join":"Join game";
+      const entry=window.rallyWaitlistEntries?.get(id);
+      $("confirm").disabled=entry?.status==="waiting"||entry?.status==="approval_pending"||window.rallyWaitlistUncertainIds?.has(id)||(window.rallySafetyPreferences?.requirePreJoinCheck!==false&&!$("safetyCheck").checked);
+      $("confirm").textContent=entry?.status==="offered"?"Accept offered spot":entry?.status==="waiting"?`Waitlisted · #${entry.position}`:entry?.status==="approval_pending"?"Awaiting host approval":game.spots<=0?"Join waitlist":joinFailureAttempts.has(id)?"Try again":game.joinMode==="approval"?"Request to join":"Join game";
     }
   }
 }
@@ -2610,7 +2882,9 @@ $("createForm").addEventListener("submit", async e => {
   }
 
   const sport = $("newSport").value;
-  const venue = $("newVenue").value.trim();
+  const venueName = $("newVenue").value.trim();
+  const venueArea = $("newVenueArea").value.trim();
+  const venue = `${venueName}, ${venueArea}`;
   const title = $("newTitle").value.trim();
   const skill = $("newSkill").value;
   const date = $("newDate").value;
@@ -2630,10 +2904,12 @@ $("createForm").addEventListener("submit", async e => {
     return;
   }
 
-  if (!title || !venue || !Number.isInteger(spots) || spots < 1 ||
+  if (!title || venueName.length < 3 || venueArea.length < 3 ||
+      /^\d+$/.test(venueName) || /^\d+$/.test(venueArea) ||
+      !Number.isInteger(spots) || spots < 1 ||
       !Number.isInteger(minAge) || !Number.isInteger(maxAge) ||
       minAge < 13 || maxAge > 19 || minAge > maxAge) {
-    status.textContent = "Enter a game title, location, valid number of spots, and valid age range.";
+    status.textContent = "Enter a game title, public venue name, neighbourhood or city, valid number of spots, and valid age range.";
     status.classList.add("show");
     return;
   }
@@ -2672,8 +2948,10 @@ $("createForm").addEventListener("submit", async e => {
     if (typeof resolveVenueCoordinates !== "function") {
       throw new Error("Venue checking is unavailable. Refresh RALLY and try again.");
     }
-    const venueCoordinates = await resolveVenueCoordinates(venue);
-    status.textContent = "Venue confirmed. Saving your game…";
+    const venueCoordinates = await resolveVenueCoordinates(venueName, venueArea);
+    status.textContent = venueCoordinates
+      ? "Venue confirmed. Saving your game…"
+      : "Saving your manually entered venue without map coordinates…";
 
     const gameInsert = {
       host_id: sessionData.session.user.id,
@@ -2683,8 +2961,8 @@ $("createForm").addEventListener("submit", async e => {
       skill,
       starts_at: start.toISOString(),
       venue,
-      latitude: venueCoordinates.latitude,
-      longitude: venueCoordinates.longitude,
+      latitude: venueCoordinates?.latitude ?? null,
+      longitude: venueCoordinates?.longitude ?? null,
       venue_type: venueType,
       age_group: `${minAge}–${maxAge}`,
       min_age: minAge,
@@ -2736,7 +3014,7 @@ $("createForm").addEventListener("submit", async e => {
     render();
     $("createForm").reset();
     $("newVenueType").value = "";
-      $("newMinAge").dispatchEvent(new Event("change"));
+    $("newMinAge").dispatchEvent(new Event("change"));
 
     status.textContent =
       "Game and join settings saved to RALLY.";
@@ -2909,21 +3187,42 @@ function mapDatabaseGame(row, currentUserId, hostNames = new Map()) {
 async function refreshGameSpots() {
   const supabase = window.rallySupabase;
   if (!supabase) return;
-  // Use an aggregate-only RPC. Browsers should not need direct access to every
-  // participant row just to show remaining spots.
-  const { data, error } = await supabase.rpc("get_game_spot_counts");
-  if (error) throw error;
-  const counts = new Map();
-  for (const item of (data || [])) {
-    counts.set(String(item.game_id), Number(item.joined_count) || 0);
-  }
-  for (const game of games) {
-    if (game.databaseGame && Number.isFinite(Number(game.totalSpots))) {
-      game.spots = Math.max(0, Number(game.totalSpots) - (counts.get(String(game.id)) || 0));
+  const { data, error } = await supabase.rpc("get_rally_game_availability");
+  if (!error) {
+    window.rallyWaitlistBackendReady=true;
+    const availability = new Map((data || []).map(item => [String(item.game_id), item]));
+    for (const game of games) {
+      const item=availability.get(String(game.id));
+      if(game.databaseGame&&item){
+        game.totalSpots=Number(item.total_spots)||0;
+        game.spots=Math.max(0,Number(item.available_spots)||0);
+      }
     }
+  } else if (error.code === "42883" || error.code === "PGRST202") {
+    window.rallyWaitlistBackendReady=false;
+    const { data: countsData, error: countsError } = await supabase.rpc("get_game_spot_counts");
+    if(countsError)throw countsError;
+    const counts=new Map((countsData||[]).map(item=>[String(item.game_id),Number(item.joined_count)||0]));
+    for(const game of games){
+      if(game.databaseGame&&Number.isFinite(Number(game.totalSpots))){
+        game.spots=Math.max(0,Number(game.totalSpots)-(counts.get(String(game.id))||0));
+      }
+    }
+  } else {
+    throw error;
   }
   render();
+  if(window.rallyWaitlistBackendReady===false){
+    const notice=$("stateNotice");
+    if(notice){
+      notice.textContent="Waitlists and reserved-seat counts need the latest RALLY Supabase migration.";
+      notice.className="state-notice show";
+    }
+  }
 }
+window.addEventListener("rally:waitlist-updated",()=>{
+  refreshGameSpots().catch(error=>console.error("RALLY capacity could not refresh after a waitlist update:",error));
+});
 
 async function loadSavedGames() {
   const previousUserId=currentUserId;
@@ -3186,6 +3485,7 @@ setInterval(async () => {
 <script type="module" src="/src/rally-auth.js"></script>
 <script type="module" src="/src/rally-reviews.js"></script>
 <script type="module" src="/src/rally-nearby-games.js"></script>
+<script type="module" src="/src/rally-platform-features.js"></script>
 
 <style id="rally-smooth-carousel-fix">
 /* Single authoritative layout for the RALLY moving sport rail. */
