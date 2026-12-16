@@ -5,7 +5,6 @@ import {
   sortNearbyGames,
 } from './rally-nearby-utils.js'
 
-const GEOAPIFY_API_KEY = import.meta.env.VITE_GEOAPIFY_API_KEY?.trim() || ''
 const VERIFIED_VENUES = new Map()
 const MANUAL_VENUES = new Set()
 const pendingNearbyJoinIds = new Map()
@@ -115,68 +114,36 @@ function trackEvent(event, properties = {}) {
   window.dispatchEvent(new CustomEvent('rally:analytics', { detail }))
 }
 
-function getGeoapifyError(status) {
-  if (status === 401) {
-    return 'Geoapify says this API key is invalid or inactive. Create or reactivate a Geocoding API key, update VITE_GEOAPIFY_API_KEY in .env.local, then restart Vite.'
-  }
-  if (status === 403) {
-    return 'Geoapify denied this request. Check that Geocoding API access is enabled and allow the exact app origin, such as http://127.0.0.1:5173, in the key settings.'
-  }
-  if (status === 429) return 'Location search is temporarily limited. Please try again shortly.'
-  return 'Location search is unavailable right now. Please try again.'
-}
-
 async function geocodeLocation(query) {
-  if (!GEOAPIFY_API_KEY) {
-    throw new Error(
-      'Venue lookup is not configured. Add VITE_GEOAPIFY_API_KEY and restart Vite.',
-    )
-  }
-
   if (typeof query !== 'string' || query.trim().length < 3) {
     throw new Error('Enter at least three characters for a city, area, or public venue.')
   }
-
-  const url = new URL('https://api.geoapify.com/v1/geocode/search')
-  const searchText = query.trim()
-  url.searchParams.set('text', searchText)
-  url.searchParams.set('limit', '10')
-  url.searchParams.set('lang', 'en')
-  url.searchParams.set('apiKey', GEOAPIFY_API_KEY)
-
+  const url = new URL('/api/venues', window.location.origin)
+  url.searchParams.set('action', 'geocode')
+  url.searchParams.set('q', query.trim())
   let response
   try {
     response = await fetch(url)
   } catch {
-    throw new Error('Could not reach Geoapify. Check your connection and try again.')
+    throw new Error('Could not reach the venue location service. Check your connection and try again.')
   }
-
-  if (!response.ok) throw new Error(getGeoapifyError(response.status))
-
   let payload
   try {
     payload = await response.json()
   } catch {
-    throw new Error('Geoapify returned an unreadable location response.')
+    throw new Error('The location service returned an unreadable response.')
   }
-
-  return (Array.isArray(payload.features) ? payload.features : [])
-    .map((feature) => {
-      const properties = feature?.properties
-      return {
-        label: typeof properties?.formatted === 'string' ? properties.formatted : '',
-        latitude: Number(properties?.lat),
-        longitude: Number(properties?.lon),
-        confidence: Number(properties?.rank?.confidence),
-      }
-    })
+  if (!response.ok) throw new Error(payload.error || 'Location search is unavailable.')
+  return (Array.isArray(payload.results) ? payload.results : [])
+    .map((location) => ({
+      label: typeof location.label === 'string' ? location.label : '',
+      latitude: Number(location.latitude),
+      longitude: Number(location.longitude),
+      confidence: Number(location.confidence) || 0.8,
+    }))
     .filter((location) =>
       location.label &&
-      isValidCoordinates(location.latitude, location.longitude) &&
-      location.latitude >= 12.75 &&
-      location.latitude <= 13.25 &&
-      location.longitude >= 80.05 &&
-      location.longitude <= 80.35
+      isValidCoordinates(location.latitude, location.longitude)
     )
 }
 

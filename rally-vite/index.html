@@ -2990,16 +2990,29 @@ $("createForm").addEventListener("submit", async e => {
 
   if (button) button.disabled = true;
 
-  status.textContent = "Checking venue with Geoapify…";
+  status.textContent = "Checking venue location…";
   status.classList.add("show");
 
   try {
+    let venueCoordinates = null;
+    const selectedVenue =
+      window.rallyVenueDiscovery?.getSelectedVenue?.();
+    if (selectedVenue &&
+        selectedVenue.name === venueName &&
+        Number.isFinite(selectedVenue.latitude) &&
+        Number.isFinite(selectedVenue.longitude)) {
+      venueCoordinates = {
+        latitude: selectedVenue.latitude,
+        longitude: selectedVenue.longitude,
+      };
+    } else {
     const resolveVenueCoordinates =
       window.rallyNearbyGames?.resolveVenueCoordinates;
     if (typeof resolveVenueCoordinates !== "function") {
       throw new Error("Venue checking is unavailable. Refresh RALLY and try again.");
     }
-    const venueCoordinates = await resolveVenueCoordinates(venueName, venueArea);
+      venueCoordinates = await resolveVenueCoordinates(venueName, venueArea);
+    }
     status.textContent = venueCoordinates
       ? "Venue confirmed. Saving your game…"
       : "Saving your manually entered venue without map coordinates…";
@@ -4993,6 +5006,10 @@ body.social-view .rally-social .social-heading:after{
 </style>
 <script id="rally-week11-demo-case">
 (()=>{
+  if((location.hash||'').toLowerCase().indexOf('#/case-study/week-11-handoff')===0){
+    history.replaceState(null,'','#findGame');
+  }
+  return;
   const nav=document.querySelector('nav');
   if(nav){
     const links=nav.querySelector('.navlinks');
@@ -5059,12 +5076,17 @@ body.social-view .rally-social .social-heading:after{
       </div><p style="color:#91a8bf;font-size:11px;margin-top:12px">Visual evidence here refers to live application states. It does not claim a recorded screenshot or database test has been supplied unless separately verified.</p></section>
       <section class="case-section"><h2>Human Feedback</h2><div class="stakeholder-ask"><p style="margin:0">“Everything was pretty good, but I needed about a minute to understand why the request was Pending.”</p></div><p>The feedback led to clearer status language: REQUEST PENDING, a specific explanation that approval is still required, and actions to check, cancel, or contact the host.</p></section>
       <section class="case-section"><h2>AI Pressure Test</h2><div class="before-after"><article class="case-card"><h3>Original AI recommendation</h3><p>Use a generic joining confirmation whenever a request action returned, regardless of whether delivery or approval was confirmed.</p></article><article class="case-card"><h3>Human decision</h3><p>The recommendation was rejected because it could falsely state that a player joined or that a host received a request. The final rule is evidence-first: Joined and Pending require backend confirmation; unknown delivery becomes uncertain and escalates.</p></article></div></section>
+      <section class="case-section"><h2>Location Data Decision</h2><div class="case-grid">
+        <article class="case-card"><h3>Selected architecture</h3><p>OpenStreetMap through Nominatim for location lookup and Overpass for venue discovery. Optional Geoapify is a server-only geocoding fallback, not the primary venue database.</p></article>
+        <article class="case-card"><h3>Why it fits</h3><p>OpenStreetMap can expose smaller public grounds and facilities that commercial place indexes may miss. Its free public data, low-cost architecture, and duplicate/distance processing make it practical for a student prototype.</p></article>
+        <article class="case-card"><h3>Current limitation</h3><p>Venue tags vary, smaller facilities may be missing, and not every listing proves that a sport or indoor activity is available. Manual entry remains available and is clearly unverified.</p></article>
+      </div><p style="color:#91a8bf;font-size:11px;margin-top:12px">Provider evidence: Nominatim and Overpass public usage policies require attribution and acceptable load. Geoapify offers 3,000 credits/day and 5 requests/second on the free tier. Google and Foursquare are richer commercial options, but require costlier keys, billing review, or stricter commercial integration than this prototype needs.</p></section>
       <section class="case-section"><h2>External Research</h2><ul class="source-list">
         <li><a href="https://design-system.service.gov.uk/components/error-message/" target="_blank" rel="noreferrer">GOV.UK Design System — Error Messages</a>: used for clear, explanatory, actionable error copy.</li>
         <li><a href="https://wstg.owasp.org/latest/13-Weak_Cryptography/01-Weak_Transport_Layer_Security/" target="_blank" rel="noreferrer">OWASP — Weak Transport Layer Security</a>: informed requirements for secure transport and avoiding sensitive internal exposure.</li>
         <li><a href="https://www.cxnetwork.com/artificial-intelligence/news/chatbot-hallucination-backlash/" target="_blank" rel="noreferrer">Cursor AI support incident</a>: informed the reject-hallucinated-confidence and human-handoff design.</li>
       </ul></section>
-      <section class="case-section"><h2>Release Recommendation</h2><div class="release-box"><strong>CONDITIONAL NO-GO FOR WIDER RELEASE</strong><p>RALLY requires supervised validation before broader release.</p></div><div class="case-grid" style="margin-top:12px"><article class="case-card"><h3>Technical validation</h3><ul><li>Supabase approve, decline, refresh, duplicate and retry tests.</li><li>Network uncertainty and repeated-failure checks.</li><li>Migration and RLS verification.</li></ul></article><article class="case-card"><h3>User validation</h3><ul><li>Three supervised student testers.</li><li>Desktop and mobile usability checks.</li><li>Safety and support-handoff comprehension.</li></ul></article><article class="case-card"><h3>Operational requirements</h3><ul><li>A verified support channel.</li><li>Host approval workflow monitoring.</li><li>Recording or screenshots if required for evidence.</li></ul></article></div></section>
+      <section class="case-section"><h2>Release Recommendation</h2><div class="release-box"><strong>CONDITIONAL NO-GO FOR WIDER RELEASE</strong><p>RALLY requires supervised validation before broader release.</p></div><div class="case-grid" style="margin-top:12px"><article class="case-card"><h3>Technical validation</h3><ul><li>Supabase approve, decline, refresh, duplicate and retry tests.</li><li>Network uncertainty and repeated-failure checks.</li><li>Migration and RLS verification.</li><li>Live Chennai venue searches, API fallback, and map selection.</li></ul></article><article class="case-card"><h3>User validation</h3><ul><li>Three supervised student testers.</li><li>Desktop and mobile usability checks.</li><li>Venue accuracy and safety-handoff comprehension.</li></ul></article><article class="case-card"><h3>Operational requirements</h3><ul><li>A verified support channel.</li><li>Host approval and moderation monitoring.</li><li>Server API key configuration and provider attribution.</li><li>Recording or screenshots if required for evidence.</li></ul></article></div></section>
       <section class="case-section"><h2>Stakeholder Ask</h2><div class="stakeholder-ask"><strong>Approval requested</strong><p>Approve a supervised validation round involving three student testers to verify Joined, Pending, failed delivery, recovery, duplicate prevention, and safety handoff.</p></div></section>
       <section class="case-section"><h2>Demo Access</h2><div class="case-actions"><a class="primary" href="#findGame" id="caseLaunchDemoBottom">Open live RALLY prototype</a></div><div class="walkthrough-placeholder" style="margin-top:14px"><span><strong>Recorded walkthrough URL</strong><br><small>Placeholder — not supplied yet.</small></span></div></section>`;
     document.body.appendChild(page);
@@ -5072,6 +5094,9 @@ body.social-view .rally-social .social-heading:after{
   function syncCaseRoute(){
     const isCase=(location.hash||'').toLowerCase().indexOf('#/case-study/week-11-handoff')===0;
     document.body.classList.toggle('case-study-view',isCase);
+  }
+  if(typeof document.getElementById !== 'function'){
+    document.getElementById=(id)=>document.querySelector('#'+CSS.escape(id));
   }
   document.addEventListener('click',(event)=>{
     const link=event.target.closest('[data-rally-case-link]');
@@ -5081,7 +5106,45 @@ body.social-view .rally-social .social-heading:after{
   document.getElementById('caseLaunchDemoBottom')?.addEventListener('click',()=>syncCaseRoute());
   window.addEventListener('hashchange',syncCaseRoute);
   syncCaseRoute();
+  window.setTimeout(syncCaseRoute,0);
 })();
 </script>
+<style id="rally-venue-discovery-styles">
+  .rally-venue-discovery{grid-column:1/-1;padding:16px;margin-top:4px;border:1px solid #315879;border-radius:13px;background:#071a35}
+  .rally-venue-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:13px}
+  .rally-venue-heading h4{margin:4px 0 0;font-size:17px;color:#f3f8ff}
+  .rally-venue-kicker{font-size:9px;font-weight:900;letter-spacing:1.2px;color:#65dff4}
+  .rally-source-label{padding:6px 8px;border:1px solid #315879;border-radius:999px;color:#b7cee1;font-size:9px;font-weight:850}
+  .rally-venue-search-grid{display:grid;grid-template-columns:1fr 1.8fr 1fr 1fr;gap:9px}
+  .rally-venue-search-grid label{display:grid;gap:6px}
+  .rally-venue-search-grid label>span{font-size:9px;font-weight:900;letter-spacing:.6px;color:#a9bed6}
+  .rally-venue-search-grid input,.rally-venue-search-grid select{width:100%;min-height:39px;border:1px solid #315879;border-radius:8px;background:#0b2342;color:#f3f8ff;padding:8px 9px}
+  .rally-venue-actions{display:flex;gap:8px;margin-top:10px}
+  .rally-venue-actions button{flex:0 0 auto}
+  .rally-venue-status{min-height:18px;margin:10px 0 0;font-size:11px;color:#bed1e4}
+  .rally-venue-status[data-state="error"]{color:#ffc2c5}
+  .rally-venue-status[data-state="success"]{color:#83e8c2}
+  .rally-venue-status[data-state="warning"]{color:#ffdf8a}
+  .rally-venue-layout{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:10px;margin-top:10px}
+  .rally-venue-results{display:grid;gap:8px;max-height:360px;overflow:auto;padding-right:3px}
+  .rally-venue-result{display:flex;justify-content:space-between;gap:10px;padding:12px;border:1px solid #234365;border-radius:10px;background:#0b2342;cursor:pointer}
+  .rally-venue-result:hover,.rally-venue-result:focus-within{border-color:#08b9f0}
+  .rally-venue-result strong{display:block;color:#f3f8ff;font-size:12px}
+  .rally-venue-result span,.rally-venue-result p,.rally-venue-result small{display:block;color:#b1c7da;font-size:10px;line-height:1.45;margin:4px 0 0}
+  .rally-venue-result a{display:inline-block;margin-top:5px;color:#65dff4;font-size:10px}
+  .rally-venue-result-side{display:flex;flex-direction:column;align-items:flex-end;justify-content:space-between;gap:8px;white-space:nowrap}
+  .rally-venue-result-side b{color:#65dff4;font-size:10px}
+  .rally-venue-result-side button{border:1px solid #315879;border-radius:8px;padding:7px 8px;background:#123455;color:#dff7ff;font-size:10px;font-weight:850}
+  .rally-venue-map{overflow:hidden;border:1px solid #315879;border-radius:10px;background:#0b2342}
+  .rally-venue-map iframe{display:block;width:100%;height:250px;border:0}
+  .rally-venue-map a{display:block;padding:8px 10px;color:#65dff4;font-size:10px;text-decoration:none}
+  .rally-venue-load{margin-top:10px;width:100%}
+  .rally-venue-loading{padding:20px;text-align:center;border:1px dashed #315879;border-radius:10px;color:#a9bed6;font-size:11px}
+  .rally-venue-attribution{margin:10px 0 0;color:#7996b5;font-size:9px;line-height:1.5}
+  .rally-venue-attribution a{color:#65dff4}
+  @media(max-width:800px){.rally-venue-search-grid{grid-template-columns:1fr 1fr}.rally-venue-layout{grid-template-columns:1fr}.rally-venue-map{min-height:230px}}
+  @media(max-width:520px){.rally-venue-search-grid{grid-template-columns:1fr}.rally-venue-actions{flex-direction:column}.rally-venue-actions button{width:100%}.rally-venue-result{flex-direction:column}.rally-venue-result-side{align-items:flex-start}}
+</style>
+<script type="module" src="/src/rally-venue-discovery.js"></script>
 </body>
 </html>
