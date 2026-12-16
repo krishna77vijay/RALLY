@@ -139,15 +139,10 @@ async function geocodeLocation(query) {
 
   const url = new URL('https://api.geoapify.com/v1/geocode/search')
   const searchText = query.trim()
-  const chennaiQuery = /\bchennai\b/i.test(searchText)
-    ? `${searchText}, Tamil Nadu, India`
-    : `${searchText}, Chennai, Tamil Nadu, India`
-  url.searchParams.set('text', chennaiQuery)
+  url.searchParams.set('text', searchText)
   url.searchParams.set('limit', '10')
   url.searchParams.set('lang', 'en')
   url.searchParams.set('apiKey', GEOAPIFY_API_KEY)
-  url.searchParams.set('filter', 'rect:80.05,12.75,80.35,13.25')
-  url.searchParams.set('bias', 'proximity:80.2707,13.0827')
 
   let response
   try {
@@ -531,6 +526,12 @@ function setupNearbyControls() {
     nearbyControls.choices.replaceChildren()
     nearbyControls.choices.hidden = true
     nearbyControls.confirm.disabled = true
+  })
+  nearbyControls.query.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') {
+      event.preventDefault()
+      nearbyControls.manualSearch.click()
+    }
   })
 
   nearbyControls.confirm.addEventListener('click', async () => {

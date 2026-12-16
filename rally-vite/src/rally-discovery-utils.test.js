@@ -113,3 +113,17 @@ test('discovery sorting supports nearest, soonest, and most available spaces', (
     ['other-sport', 'later'],
   )
 })
+
+test('multi-word search requires all terms while allowing relevant fields', () => {
+  const results = filterAndSortRallyGames([
+    { ...games[0], id: 'matching', title: 'Community Basketball', area: 'Adyar Park', venue: 'Riverside Court' },
+    { ...games[0], id: 'partial', title: 'Community Football', area: 'Velachery Park', venue: 'Riverside Court' },
+  ], {
+    sport: 'all',
+    skill: 'all',
+    venueType: 'all',
+    search: 'basketball adyar',
+  })
+
+  assert.deepEqual(results.map((game) => game.id), ['matching'])
+})

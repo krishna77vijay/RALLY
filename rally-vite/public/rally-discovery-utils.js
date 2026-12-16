@@ -44,6 +44,7 @@ function matchesRallyWhen(value, when, now = new Date()) {
 
 function filterAndSortRallyGames(games, filters, nearbyDistances = new Map(), now = new Date()) {
   const normalizedSearch = String(filters.search || '').trim().toLowerCase()
+  const searchTerms = normalizedSearch.split(/\s+/).filter(Boolean)
   const minimumSpots = Number(filters.minimumSpots) || 0
   const results = games.filter((game) => {
     if (filters.sport && filters.sport !== 'all' && game.sport !== filters.sport) return false
@@ -57,7 +58,7 @@ function filterAndSortRallyGames(games, filters, nearbyDistances = new Map(), no
     if (!matchesRallyWhen(game.startsAt, filters.when, now)) return false
     if (!matchesRallyTimeOfDay(game.startsAt, filters.timeOfDay || 'all')) return false
     if (minimumSpots && Number(game.spots) < minimumSpots) return false
-    if (normalizedSearch) {
+    if (searchTerms.length) {
       const searchable = [
         game.title,
         game.sport,
@@ -67,7 +68,7 @@ function filterAndSortRallyGames(games, filters, nearbyDistances = new Map(), no
         game.venue,
         game.venueType,
       ].join(' ').toLowerCase()
-      if (!searchable.includes(normalizedSearch)) return false
+      if (!searchTerms.every((term) => searchable.includes(term))) return false
     }
     return true
   })

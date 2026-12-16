@@ -1434,7 +1434,7 @@ body.create-game-view #createBackdrop .modal{
     <div class="people-grid" id="rallyPeopleGrid" aria-live="polite"></div>
   </div>
   <div class="social-panel" id="socialCommunitiesPanel" role="tabpanel">
-    <div class="community-callout"><div><strong>Bring your people together.</strong><span>Create a group around your sport and set its regular meetup. Communities are saved in this browser.</span></div><button class="social-primary-btn" type="button" id="createCommunityToggle" aria-expanded="false" aria-controls="createCommunityForm">Create a community +</button></div>
+    <div class="community-callout"><div><strong>Bring your people together.</strong><span>Create a group around your sport and set a public regular meetup. Sign in to save and join communities with RALLY.</span></div><button class="social-primary-btn" type="button" id="createCommunityToggle" aria-expanded="false" aria-controls="createCommunityForm">Create a community +</button></div>
     <form class="community-create-form" id="createCommunityForm" hidden>
       <h3>Create a community</h3>
       <div class="community-form-grid">
@@ -1451,14 +1451,14 @@ body.create-game-view #createBackdrop .modal{
     </form>
     <div class="groups-grid" id="rallyGroupsGrid"></div>
   </div>
-  <div class="social-panel" id="socialFriendsPanel" role="tabpanel"><div class="community-callout"><div><strong>Your friends, all in one place.</strong><span>Manage incoming requests and accepted friends here.</span></div><button class="social-text-link" type="button" id="rallyBrowsePlayers">Find players →</button></div><details class="game-invite-dropdown" id="gameInviteDropdown"><summary><span>Game invitations</span><span class="game-invite-count" id="gameInviteCount">0</span><span class="game-invite-chevron" aria-hidden="true">⌄</span></summary><div id="gameInvites" class="game-invites" aria-live="polite"></div></details><div class="people-grid" id="rallyFriendsGrid"></div></div>
+  <div class="social-panel" id="socialFriendsPanel" role="tabpanel"><div class="community-callout"><div><strong>Your friends, all in one place.</strong><span>Manage sent and incoming requests, plus accepted friends here.</span></div><button class="social-text-link" type="button" id="rallyBrowsePlayers">Find players →</button></div><details class="game-invite-dropdown" id="gameInviteDropdown"><summary><span>Game invitations</span><span class="game-invite-count" id="gameInviteCount">0</span><span class="game-invite-chevron" aria-hidden="true">⌄</span></summary><div id="gameInvites" class="game-invites" aria-live="polite"></div></details><div class="people-grid" id="rallyFriendsGrid"></div></div>
   <div class="social-panel" id="socialReviewsPanel" role="tabpanel" aria-labelledby="rallyReviewsTab">
     <div class="community-callout"><div><strong>Recognize good teammates.</strong><span>Review players only after you both confirm a game is complete.</span></div></div>
     <div class="rally-reviews-privacy" role="note">You can review each player once. Skill, attitude, sportsmanship, and reliability appear only in grouped summaries after at least three reviews. Your safety answer and optional note are private to RALLY moderators; this is not an emergency channel and may not be reviewed immediately.</div>
     <div id="rallyReviewsStatus" class="rally-reviews-status" role="status" aria-live="polite"></div>
     <div id="rallyReviewTargets" class="rally-review-targets" aria-live="polite"></div>
   </div>
-  <p class="social-storage-note">Friend requests and accepted friendships are saved to your RALLY account. Communities you create are saved in this browser only and are not shared across accounts or devices.</p>
+  <p class="social-storage-note">Friend requests and accepted friendships are saved to your RALLY account. Communities can be shared with RALLY players after the community migration is applied.</p>
 </section>
 
 
@@ -1545,6 +1545,7 @@ body.create-game-view #createBackdrop .modal{
 <div class="backdrop" id="backdrop" role="dialog" aria-modal="true" aria-labelledby="mtitle"><div class="modal game-details-modal"><div class="modalhead game-details-head"><div><div class="eyebrow">GAME DETAILS</div><h2 id="mtitle">Request to join</h2><p id="intro"></p></div><button class="close" id="close" aria-label="Close game details">×</button></div><div class="game-details-layout"><section class="game-detail-main"><div class="game-detail-grid" id="mdetails"></div><p id="friendOnlyNotice" class="friend-only-notice" hidden>This is a friends-only game. Only people accepted as friends by the host can join.</p><div class="game-detail-safety"><strong>Before game day</strong><span>Check the public venue and age group. Keep your home address and private contact details private.</span></div><label class="safety-confirm" id="safetyConfirmWrap" hidden><input id="safetyCheck" type="checkbox"><span>I checked the venue and game details and will meet in a public place.</span></label></section><aside class="game-lineup-panel"><div class="game-lineup-kicker">THE LINE-UP</div><div class="game-lineup-title"><h3>Who’s playing</h3><span class="game-lineup-badge">GAME CREW</span></div><p class="game-lineup-copy">Get to know the organizer and check the available spots before game day.</p><div class="game-lineup-count" id="gameLineupCount"></div><div class="game-host-card" id="gameHostCard"></div><div class="game-lineup-note" id="gameLineupNote"></div></aside></div><section id="gameInvitePanel" class="game-collab-panel" hidden></section><section id="gameChatPanel" class="game-collab-panel game-chat-panel" hidden><div class="game-collab-heading"><div><span class="game-lineup-kicker">GAME CHAT</span><h3>Talk with your game crew</h3></div><span class="game-chat-safety">Keep it kind · no swearing</span></div><div id="gameChatMessages" class="game-chat-messages" role="log" aria-live="polite"></div><form id="gameChatForm" class="game-chat-form"><label class="sr-only" for="gameChatInput">Message your game crew</label><input id="gameChatInput" maxlength="500" autocomplete="off" placeholder="Write a message…"><button class="primary" type="submit">Send</button></form><p class="game-chat-hint">Messages are visible to the host and joined players. Common profanity is blocked.</p></section><div class="game-details-footer"><button class="secondary" id="cancel">Go back</button><button class="primary" id="confirm">Request to join</button></div><div class="status" id="status"></div></div></div>
 <script src="/rally-discovery-utils.js"></script>
 <script src="/rally-join-utils.js"></script>
+<script src="/rally-friendship-utils.js"></script>
 <script>
 const games=[
 {id:1,sport:"Basketball",icon:"🏀",title:"Casual half-court basketball",skill:"Beginner",when:"Today · 6:00 PM",area:"School court",venueType:"school",venue:"Main school sports court",spots:2,host:"Alex M.",initials:"AM",age:"Teen group (sample)",desc:"Friendly pickup game. New players are welcome; teams will be agreed before starting."},
@@ -1552,7 +1553,7 @@ const games=[
 {id:3,sport:"Badminton",icon:"🏸",title:"Beginner badminton rally",skill:"Beginner",when:"Saturday · 9:00 AM",area:"Sports centre",venueType:"sports_centre",venue:"Indoor community sports centre",spots:0,host:"Jamie K.",initials:"JK",age:"Age group to be confirmed",desc:"Relaxed doubles practice. Equipment availability needs confirmation."},
 {id:4,sport:"Tennis",icon:"🎾",title:"Intermediate court session",skill:"Intermediate",when:"Saturday · 9:00 AM",area:"Sports centre",venueType:"sports_centre",venue:"Public sports centre court",spots:2,host:"Taylor P.",unavailable:true,initials:"TP",age:"Age group to be confirmed",desc:"Practice rallies and short sets. Confirm court booking before attending."},
 {id:5,sport:"Basketball",icon:"🏀",title:"Skills and shooting practice",skill:"Advanced",when:"Tomorrow · 4:30 PM",area:"School court",venueType:"school",venue:"Main school sports court",spots:4,host:"Jordan L.",initials:"JL",age:"Teen group (sample)",desc:"Practice shooting, passing, and short scrimmages in a supportive setting."}
-];let requests={},active=null,viewState="default",currentUserId=null,currentPlayerProfile=null,joinedGameIds=new Set(),joiningGameIds=new Set(),rallySupportsFriendsOnlyGames=true,rallyInviteRpcAvailable=true,rallyInviteNotice="",gameChatRefreshTimer=null,gameChatRequestToken=0;let gameCompletionRefreshTimer=null,gameCompletionCountdownTimer=null,gameCompletionRequestInProgress=false,gameCompletionStatusFailed=false,gameCompletionState=null;const $=id=>document.getElementById(id);
+];let requests={},active=null,viewState="default",currentUserId=null,currentPlayerProfile=null,joinedGameIds=new Set(),joiningGameIds=new Set(),rallySupportsFriendsOnlyGames=true,rallyInviteRpcAvailable=true,rallyInviteNotice="",gameChatRefreshTimer=null,gameChatRequestToken=0;let gameCompletionRefreshTimer=null,gameCompletionCountdownTimer=null,gameCompletionRequestInProgress=false,gameCompletionStatusFailed=false,gameCompletionState=null;window.rallyDemoMode=window.rallyDemoMode||false;window.rallyDemoScenario=window.rallyDemoScenario||"joined";window.rallyDemoFailureCount=window.rallyDemoFailureCount||0;const $=id=>document.getElementById(id);
 let pendingGameRequestIds = new Set();
 let joinFailureAttempts = new Map();
 let joinHandoffReasons = new Map();
@@ -1643,7 +1644,7 @@ function setJoinRecoveryView(gameId, state, detail = "") {
 
   if (pending) {
     updateGameDetailsStatus();
-    panel.innerHTML = '<span class="join-recovery-indicator"><span aria-hidden="true">◷</span> Pending · Waiting for host</span><h3>Request sent!</h3><p>Your request has been sent! You\'re now waiting for the host to approve it. We\'ll update you when they respond.</p><p>We received your request, but you have not officially joined this game yet.</p>';
+    panel.innerHTML = '<span class="join-recovery-indicator"><span aria-hidden="true">◷</span> REQUEST PENDING</span><h3>Request pending</h3><p>Your request has been sent to the game host. You’re not confirmed yet. The host needs to approve your request before you can join.</p><div class="join-recovery-actions"><button class="secondary" type="button" data-join-check-status>Check Request Status</button><button class="secondary" type="button" data-join-back-details>Cancel Request</button><button class="secondary" type="button" data-join-support>Contact Host</button></div>';
     $("confirm").textContent = "Request approval pending";
     $("confirm").disabled = true;
     return;
@@ -1653,10 +1654,10 @@ function setJoinRecoveryView(gameId, state, detail = "") {
     return;
   }
   if (state === "failed") {
-    panel.innerHTML = `<span class="join-recovery-indicator"><span aria-hidden="true">!</span> Request not sent</span><h3>Couldn't send your request</h3><p>Your join request couldn't be sent, so the host has not received it. Check your connection and try again.</p><div class="join-recovery-actions"><button class="primary" type="button" data-join-retry>Try Again</button><button class="secondary" type="button" data-join-back-details>Back to Game Details</button></div>`;
+    panel.innerHTML = `<span class="join-recovery-indicator"><span aria-hidden="true">!</span> Couldn't confirm delivery</span><h3>Couldn't send your request</h3><p>Your join request couldn't be confirmed, so we can't tell you whether it reached the game host. Check your connection before trying again.</p><div class="join-recovery-actions"><button class="primary" type="button" data-join-retry>Try Again</button><button class="secondary" type="button" data-join-back-details>Back to Game Details</button><button class="secondary" type="button" data-join-support>Contact RALLY Support</button></div>`;
     return;
   }
-  panel.innerHTML = `<span class="join-recovery-indicator"><span aria-hidden="true">!</span> Request status needs attention</span><h3>We couldn't confirm your request</h3><p>We're still unable to confirm your request. Please contact RALLY Support before trying again, so we can check its status.</p><p class="join-recovery-support-note">Support contact details aren't configured in this app yet.</p><div class="join-recovery-actions"><button class="primary" type="button" data-join-check-status>Check request status</button><button class="secondary" type="button" data-join-back-details>Back to Game Details</button></div>`;
+  panel.innerHTML = `<span class="join-recovery-indicator"><span aria-hidden="true">!</span> Request status needs attention</span><h3>We couldn't confirm your request</h3><p>We can’t tell whether this request reached the host. Do not submit it again. Contact RALLY Support so the status can be checked before another request is created.</p><p class="join-recovery-support-note">HUMAN HANDOFF · A configured RALLY Support channel has not been supplied yet. This placeholder contains no invented contact details.</p><div class="join-recovery-actions"><button class="primary" type="button" data-join-check-status>Check Request Status</button><button class="secondary" type="button" data-join-support>Contact RALLY Support</button><button class="secondary" type="button" data-join-back-details>Back to Game Details</button></div>`;
 }
 function returnToGameDetails(gameId) {
   if (!active || String(active.id) !== String(gameId)) return;
@@ -2461,6 +2462,52 @@ async function submitJoinRequest(){
   if(!game)return;
   const id=String(game.id);
   window.rallyNearbyGames?.trackJoinClicked(game);
+  if(window.rallyDemoMode){
+    if(joinedGameIds.has(id)||pendingGameRequestIds.has(id)||joiningGameIds.has(id))return;
+    joiningGameIds.add(id);
+    setJoinRecoveryView(id,"loading",window.rallyDemoScenario==="joined"?"Confirming your join…":"Sending the demo request…");
+    $("confirm").disabled=true;
+    window.setTimeout(()=>{
+      joiningGameIds.delete(id);
+      if(window.rallyDemoScenario==="joined"){
+        joinedGameIds.add(id);
+        pendingGameRequestIds.delete(id);
+        joinFailureAttempts.delete(id);
+        joinHandoffReasons.delete(id);
+        const panel=$("joinRecoveryPanel");
+        if(panel)panel.hidden=true;
+        document.querySelector(".game-details-layout").hidden=false;
+        document.querySelector(".game-details-footer").hidden=false;
+        $("status").textContent="DEMO · JOINED — you’ve successfully joined this game.";
+        $("status").className="status show";
+        $("confirm").textContent="Joined";
+        $("confirm").disabled=true;
+        render();
+        return;
+      }
+      if(window.rallyDemoScenario==="pending"){
+        pendingGameRequestIds.add(id);
+        joinFailureAttempts.delete(id);
+        joinHandoffReasons.delete(id);
+        setJoinRecoveryView(id,"pending");
+        render();
+        return;
+      }
+      window.rallyDemoFailureCount=(window.rallyDemoFailureCount||0)+1;
+      joinFailureAttempts.set(id,window.rallyDemoFailureCount);
+      if(window.rallyDemoScenario==="support"||window.rallyDemoFailureCount>=3){
+        joinHandoffReasons.set(id,"uncertain");
+        setJoinRecoveryView(id,"handoff");
+      }else if(window.rallyDemoScenario==="retry-success"&&window.rallyDemoFailureCount>=2){
+        pendingGameRequestIds.add(id);
+        setJoinRecoveryView(id,"pending");
+      }else{
+        setJoinRecoveryView(id,"failed");
+      }
+      render();
+    },650);
+    return;
+  }
   if(!game.databaseGame){
     $("status").textContent="This is a preview listing. Live games are managed through RALLY.";
     $("status").className="status show";$("confirm").disabled=true;return;
@@ -2688,11 +2735,15 @@ async function submitJoinRequest(){
 }
 $("confirm").onclick=submitJoinRequest;
 getJoinRecoveryPanel().addEventListener("click",event=>{
-  const target=event.target.closest("[data-join-retry],[data-join-check-status],[data-join-back-details]");
+  const target=event.target.closest("[data-join-retry],[data-join-check-status],[data-join-back-details],[data-join-support]");
   if(!target||!active)return;
   const id=String(active.id);
   if(target.matches("[data-join-retry]"))submitJoinRequest();
   else if(target.matches("[data-join-check-status]"))checkJoinStatusFromHandoff(id);
+  else if(target.matches("[data-join-support]")){
+    const panel=getJoinRecoveryPanel();
+    panel.innerHTML=`<span class="join-recovery-indicator">! Human support handoff</span><h3>Contact RALLY Support</h3><p><strong>Game:</strong> ${escapeHtml(active.title)} (${escapeHtml(String(active.id))})<br><strong>Request status:</strong> ${pendingGameRequestIds.has(id)?"REQUEST PENDING":joinHandoffReasons.has(id)?"Couldn’t confirm delivery":"Join status unavailable"}<br>Do not submit another request until the status is checked.</p><p class="join-recovery-support-note">A verified RALLY Support channel is not configured yet. No email address or phone number has been invented.</p><div class="join-recovery-actions"><button class="secondary" type="button" data-join-back-details>Back to Game Details</button></div>`;
+  }
   else returnToGameDetails(id);
 });
 document.querySelectorAll("[data-state]").forEach(b=>b.onclick=()=>{viewState=b.dataset.state;const n=$("stateNotice");n.className="state-notice";if(viewState==="empty"){n.textContent="Demo state: empty results. Clear filters or choose different options to find games.";n.classList.add("show");$("cards").innerHTML='<div class="empty"><strong>No games match your filters.</strong><p>Try changing your filters or clear them to see all games.</p><button class="secondary" id="clearDemo">Clear filters</button></div>';$("count").textContent="0 games";$("clearDemo").onclick=()=>{viewState="default";reset()};return}if(viewState==="loading"){n.textContent="Loading games…";n.classList.add("show")}else if(viewState==="error"){n.textContent="A simulated loading error is active. Use Retry to recover.";n.classList.add("show","error")}else{n.textContent="Showing the default game list.";n.classList.add("show","success")}render()});
@@ -3187,6 +3238,11 @@ function mapDatabaseGame(row, currentUserId, hostNames = new Map()) {
 async function refreshGameSpots() {
   const supabase = window.rallySupabase;
   if (!supabase) return;
+  let signedIn=false;
+  try{
+    const {data:sessionData}=await supabase.auth.getSession();
+    signedIn=Boolean(sessionData?.session?.user);
+  }catch{}
   const { data, error } = await supabase.rpc("get_rally_game_availability");
   if (!error) {
     window.rallyWaitlistBackendReady=true;
@@ -3212,7 +3268,7 @@ async function refreshGameSpots() {
     throw error;
   }
   render();
-  if(window.rallyWaitlistBackendReady===false){
+  if(window.rallyWaitlistBackendReady===false&&signedIn){
     const notice=$("stateNotice");
     if(notice){
       notice.textContent="Waitlists and reserved-seat counts need the latest RALLY Supabase migration.";
@@ -3683,13 +3739,44 @@ window.addEventListener("hashchange",()=>{
  const friendshipFor=userId=>friendships.find(row=>row.user_low===userId||row.user_high===userId);
  const otherUserId=row=>row.user_low===currentUserId?row.user_high:row.user_low;
  function showFriendNotice(text,isError=false){const toast=$('rallyInviteToast');if(!toast)return;toast.textContent=text;toast.classList.toggle('error',isError);toast.classList.add('show');clearTimeout(window.rallyInviteToastTimer);window.rallyInviteToastTimer=setTimeout(()=>toast.classList.remove('show'),4500);}
- function friendErrorMessage(error,fallback){if(error?.code==='42501')return 'Supabase blocked this friends action. Apply the rally_friendship_rls migration in your Supabase SQL Editor.';if(error?.status===401)return 'Your session has expired. Sign in again to manage friends.';if(error?.code==='23505')return 'A friend request already exists. Refresh the Friends tab and try again.';return error?.message||fallback;}
+ function friendErrorMessage(error,fallback){if(error?.code==='42501')return 'Supabase blocked this friends action. Apply the rally_friendship_rls migration in your Supabase SQL Editor.';if(error?.status===401)return 'Your session has expired. Sign in again to manage friends.';if(error?.code==='23505')return 'RALLY detected an existing friend request, but could not confirm its status. Refresh the Friends tab before trying again.';return error?.message||fallback;}
  function directoryProfile(profile){const name=profile.display_name||'RALLY player',genderLabel=profile.gender==='girl'?'Female':profile.gender==='boy'?'Male':profile.gender==='prefer_not_to_say'?'Prefer not to say':'';return {id:profile.id,name,ageGroup:profile.age_group||'',genderLabel,initials:name.split(/\s+/).slice(0,2).map(part=>part[0]||'').join('').toUpperCase()||'RP',sport:'RALLY player',skill:'Player',location:'',sports:[],bio:'RALLY player',games:0,monthGames:0,monthHosted:0,noShows:0,streakWeeks:0,fairPlayVotes:0,hosted:0,xp:0,wins:0,followers:0,avatar:'avatar-cyan',trend:0,availability:'Not set'};}
  function playerMatchDetails(person){return [person.ageGroup,person.genderLabel].filter(Boolean).join(' · ')||'RALLY player';}
  async function loadFriendships(){friendships=[];if(!supabase||!currentUserId)return;const {data,error}=await supabase.from('rally_friendships').select('id,user_low,user_high,requested_by,status').or(`user_low.eq.${currentUserId},user_high.eq.${currentUserId}`);if(error)throw error;friendships=data||[];}
- async function refreshSocialData(){if(!supabase)return;const {data:sessionData,error:sessionError}=await supabase.auth.getSession();if(sessionError)throw sessionError;currentUserId=sessionData.session?.user?.id||null;socialNeedsAuth=!currentUserId;if(!currentUserId){people=[];friendships=[];renderPeople();renderFriends();return;}const {data:profiles,error:profileError}=await supabase.from('profiles').select('id,display_name,age_group,gender');if(profileError)throw profileError;people=(profiles||[]).filter(profile=>profile.id!==currentUserId).map(directoryProfile);await loadFriendships();renderPeople();renderFriends();}
+ async function loadCommunities(){
+  if(!supabase||!currentUserId)return;
+  const {data:communities,error:communityError}=await supabase
+   .from('rally_communities')
+   .select('community_id,creator_id,name,sport,skill_level,regular_meet,meeting_time,public_area,description')
+   .order('created_at',{ascending:false});
+  if(communityError){
+   if(communityError.code==='42P01'||communityError.code==='PGRST205')return;
+   throw communityError;
+  }
+  const {data:members,error:memberError}=await supabase
+   .from('rally_community_members')
+   .select('community_id,user_id');
+  if(memberError){
+   if(memberError.code==='42P01'||memberError.code==='PGRST205')return;
+   throw memberError;
+  }
+  const memberRows=members||[];
+  state.communities=(communities||[]).map(row=>{
+   const id=String(row.community_id);
+   const memberCount=memberRows.filter(member=>String(member.community_id)===id).length;
+   return {
+    id,name:row.name,sport:row.sport,level:row.skill_level,members:memberCount,
+    meet:row.regular_meet||'To be arranged',meetTime:row.meeting_time||'',
+    area:row.public_area,desc:row.description,tags:[row.sport,row.skill_level]
+   };
+  });
+  state.joined=(memberRows||[])
+   .filter(member=>member.user_id===currentUserId)
+   .map(member=>String(member.community_id));
+ }
+ async function refreshSocialData(){if(!supabase)return;const {data:sessionData,error:sessionError}=await supabase.auth.getSession();if(sessionError)throw sessionError;currentUserId=sessionData.session?.user?.id||null;socialNeedsAuth=!currentUserId;if(!currentUserId){people=[];friendships=[];renderPeople();renderFriends();return;} const {data:profiles,error:profileError}=await supabase.from('profiles').select('id,display_name,age_group,gender');if(profileError)throw profileError;people=(profiles||[]).filter(profile=>profile.id!==currentUserId).map(directoryProfile);await loadFriendships();await loadCommunities();renderPeople();renderFriends();renderGroups();}
  async function initializeSocialData(){for(let attempt=0;attempt<60&&!window.rallySupabase;attempt++)await new Promise(resolve=>setTimeout(resolve,100));supabase=window.rallySupabase;if(!supabase){showFriendNotice('RALLY connection is unavailable. Refresh and try again.',true);return;}try{await refreshSocialData();}catch(error){console.error('RALLY friends could not load:',error);showFriendNotice(friendErrorMessage(error,'Could not load players and friends.'),true);}supabase.auth.onAuthStateChange(()=>{setTimeout(()=>refreshSocialData().catch(error=>{console.error('RALLY friends could not refresh:',error);showFriendNotice(friendErrorMessage(error,'Could not refresh friends.'),true);}),0);});}
- async function sendFriendRequest(targetId){if(!supabase||!currentUserId){showFriendNotice('Sign in to send a friend request.');$('profile')?.click();return;}if(targetId===currentUserId)return;const low=[currentUserId,targetId].sort()[0],high=[currentUserId,targetId].sort()[1],existing=friendships.find(row=>row.user_low===low&&row.user_high===high);if(String(existing?.status||'').toLowerCase()==='accepted'){showFriendNotice('You are already friends with this player.');return;}if(String(existing?.status||'').toLowerCase()==='pending'){showFriendNotice(existing.requested_by===currentUserId?'Friend request is already pending.':'Accept or decline the incoming request from your Friends tab.');return;}const button=$(`[data-add-friend="${CSS.escape(targetId)}"]`);if(button)button.disabled=true;try{if(existing){const {data,error}=await supabase.from('rally_friendships').delete().eq('id',existing.id).select('id').maybeSingle();if(error)throw error;if(!data)throw new Error('Supabase could not clear the declined request. Check the rally_friendships delete policy.');}const {data,error}=await supabase.from('rally_friendships').insert({user_low:low,user_high:high,requested_by:currentUserId,status:'pending'}).select('id').maybeSingle();if(error)throw error;if(!data)throw new Error('Supabase did not save the friend request. Apply the rally_friendship_rls migration.');await refreshSocialData();showFriendNotice(`Friend request sent to ${people.find(person=>person.id===targetId)?.name||'player'}.`);}catch(error){console.error('RALLY friend request failed:',error);showFriendNotice(friendErrorMessage(error,'Could not send friend request.'),true);}finally{if(button)button.disabled=false;}}
+ async function sendFriendRequest(targetId){if(!supabase||!currentUserId){showFriendNotice('Sign in to send a friend request.');$('profile')?.click();return;}if(targetId===currentUserId)return;const low=[currentUserId,targetId].sort()[0],high=[currentUserId,targetId].sort()[1],existing=friendships.find(row=>row.user_low===low&&row.user_high===high);if(String(existing?.status||'').toLowerCase()==='accepted'){showFriendNotice('You are already friends with this player.');return;}if(String(existing?.status||'').toLowerCase()==='pending'){showFriendNotice(existing.requested_by===currentUserId?'You already sent this request. Find it under Sent requests in Friends.':'This player already sent you a request. Find it under Friend requests in Friends.');return;}const button=$(`[data-add-friend="${CSS.escape(targetId)}"]`);if(button)button.disabled=true;try{if(existing){const {data,error}=await supabase.from('rally_friendships').delete().eq('id',existing.id).select('id').maybeSingle();if(error)throw error;if(!data)throw new Error('Supabase could not clear the declined request. Check the rally_friendships delete policy.');}const {data,error}=await supabase.from('rally_friendships').insert({user_low:low,user_high:high,requested_by:currentUserId,status:'pending'}).select('id').maybeSingle();if(error)throw error;if(!data)throw new Error('Supabase did not save the friend request. Apply the rally_friendship_rls migration.');await refreshSocialData();showFriendNotice(`Friend request sent to ${people.find(person=>person.id===targetId)?.name||'player'}.`);}catch(error){console.error('RALLY friend request failed:',error);if(error?.code==='23505'){try{await refreshSocialData();const confirmed=friendships.find(row=>row.user_low===low&&row.user_high===high);if(String(confirmed?.status||'').toLowerCase()==='pending'){showFriendNotice(confirmed.requested_by===currentUserId?'Your request is already pending. Find it under Sent requests in Friends.':'This player already sent you a request. Find it under Friend requests in Friends.');return;}if(String(confirmed?.status||'').toLowerCase()==='accepted'){showFriendNotice('You are already friends with this player.');return;}}catch(refreshError){console.error('RALLY could not refresh the existing friend request:',refreshError);}}showFriendNotice(friendErrorMessage(error,'Could not send friend request.'),true);}finally{if(button)button.disabled=false;}}
  async function respondToFriendRequest(row,action){if(!supabase||!currentUserId)return;try{const {data,error}=await supabase.from('rally_friendships').update({status:action==='accept'?'accepted':'declined'}).eq('id',row.id).select('id').maybeSingle();if(error)throw error;if(!data)throw new Error('Supabase did not update the request. Check the rally_friendships update policy.');await refreshSocialData();showFriendNotice(action==='accept'?'Friend request accepted.':'Friend request declined.');}catch(error){console.error('RALLY friend request response failed:',error);showFriendNotice(friendErrorMessage(error,'Could not update friend request.'),true);}}
  async function removeFriend(row){if(!supabase)return;try{const {data,error}=await supabase.from('rally_friendships').delete().eq('id',row.id).select('id').maybeSingle();if(error)throw error;if(!data)throw new Error('Supabase did not remove the friendship. Check the rally_friendships delete policy.');await refreshSocialData();showFriendNotice('Friend removed.');}catch(error){console.error('RALLY friend removal failed:',error);showFriendNotice(friendErrorMessage(error,'Could not remove friend.'),true);}}
  function getRank(p){const level=Math.max(1,Math.floor((p.xp||0)/100)+1);const title=level>=6?'Elite Host':level>=4?'Veteran':level>=2?'Core Player':'Rookie';const progress=(p.xp||0)%100;return {level,title,progress,next:100-progress};}
@@ -3724,21 +3811,26 @@ window.addEventListener("hashchange",()=>{
  function renderFriends(){
   const root=$('rallyFriendsGrid');
   if(!root)return;
-  const accepted=friendships.filter(row=>String(row.status).toLowerCase()==='accepted');
-  const incoming=friendships.filter(row=>String(row.status).toLowerCase()==='pending'&&row.requested_by!==currentUserId);
+  const {accepted,incoming,outgoing}=window.rallyFriendshipUtils.groupRallyFriendships(friendships,currentUserId);
   const count=$('rallyFriendCount');
-  if(count)count.textContent=String(accepted.length+incoming.length);
+  if(count)count.textContent=String(accepted.length+incoming.length+outgoing.length);
   if(socialNeedsAuth){
    root.innerHTML='<div class="friends-empty"><span class="friends-empty-mark" aria-hidden="true">♙</span><div class="friends-empty-copy"><span class="friends-kicker">YOUR RALLY CIRCLE</span><strong>Good games start with good people.</strong><p>Sign in to see requests, find your friends, and build your crew.</p></div><button type="button" class="social-primary-btn" id="socialFriendsSignIn">Sign in</button></div>';
    return;
   }
-  const card=(row,isRequest)=>{
+  const card=(row,type)=>{
    const id=otherUserId(row);
    const person=people.find(candidate=>candidate.id===id)||directoryProfile({id,display_name:'RALLY player'});
-   return `<article class="person-card friend-card"><div class="friend-card-top"><div class="social-avatar">${esc(person.initials)}</div><div class="friend-person"><strong>${esc(person.name)}</strong><span>${esc(playerMatchDetails(person))}</span></div><span class="friend-card-mark" aria-hidden="true">${isRequest?'＋':'✓'}</span></div><div class="friend-card-bottom">${isRequest?`<span class="friend-status incoming">WANTS TO CONNECT</span><div class="friend-card-actions"><button type="button" class="social-primary-btn" data-accept-friend="${id}">Accept</button><button type="button" class="view-profile" data-decline-friend="${id}">Decline</button></div>`:`<span class="friend-status">IN YOUR CIRCLE</span><button type="button" class="view-profile" data-remove-friend="${id}">Remove friend</button>`}</div></article>`;
+   const incomingRequest=type==='incoming',outgoingRequest=type==='outgoing';
+   const statusMarkup=incomingRequest
+    ?`<span class="friend-status incoming">WANTS TO CONNECT</span><div class="friend-card-actions"><button type="button" class="social-primary-btn" data-accept-friend="${esc(id)}">Accept</button><button type="button" class="view-profile" data-decline-friend="${esc(id)}">Decline</button></div>`
+    :outgoingRequest
+     ?'<span class="friend-status incoming">REQUEST SENT · WAITING FOR RESPONSE</span>'
+     :`<span class="friend-status">IN YOUR CIRCLE</span><button type="button" class="view-profile" data-remove-friend="${esc(id)}">Remove friend</button>`;
+   return `<article class="person-card friend-card"><div class="friend-card-top"><div class="social-avatar">${esc(person.initials)}</div><div class="friend-person"><strong>${esc(person.name)}</strong><span>${esc(playerMatchDetails(person))}</span></div><span class="friend-card-mark" aria-hidden="true">${incomingRequest?'＋':outgoingRequest?'↗':'✓'}</span></div><div class="friend-card-bottom">${statusMarkup}</div></article>`;
   };
-  const section=(title,subtitle,rows,isRequest)=>rows.length?`<section class="friend-list-section"><div class="friend-list-heading"><div><span class="friends-kicker">${isRequest?'PENDING':'CONNECTED'}</span><h3>${title}</h3><p>${subtitle}</p></div><span class="friend-list-count">${rows.length}</span></div><div class="friend-list-grid">${rows.map(row=>card(row,isRequest)).join('')}</div></section>`:'';
-  root.innerHTML=`${section('Friend requests','People waiting for your response.',incoming,true)}${section('Your friends','Your accepted RALLY connections.',accepted,false)}${!incoming.length&&!accepted.length?'<div class="friends-empty"><span class="friends-empty-mark" aria-hidden="true">✳</span><div class="friends-empty-copy"><span class="friends-kicker">YOUR RALLY CIRCLE</span><strong>Your crew starts here.</strong><p>Find players you enjoy playing with and send them a friend request.</p></div><button type="button" class="social-primary-btn" id="emptyBrowsePlayers">Find players <span aria-hidden="true">→</span></button></div>':''}`;
+  const section=(title,subtitle,rows,type)=>rows.length?`<section class="friend-list-section"><div class="friend-list-heading"><div><span class="friends-kicker">${type==='accepted'?'CONNECTED':'PENDING'}</span><h3>${title}</h3><p>${subtitle}</p></div><span class="friend-list-count">${rows.length}</span></div><div class="friend-list-grid">${rows.map(row=>card(row,type)).join('')}</div></section>`:'';
+  root.innerHTML=`${section('Friend requests','People waiting for your response.',incoming,'incoming')}${section('Sent requests','Requests waiting for their response.',outgoing,'outgoing')}${section('Your friends','Your accepted RALLY connections.',accepted,'accepted')}${!incoming.length&&!outgoing.length&&!accepted.length?'<div class="friends-empty"><span class="friends-empty-mark" aria-hidden="true">✳</span><div class="friends-empty-copy"><span class="friends-kicker">YOUR RALLY CIRCLE</span><strong>Your crew starts here.</strong><p>Find players you enjoy playing with and send them a friend request.</p></div><button type="button" class="social-primary-btn" id="emptyBrowsePlayers">Find players <span aria-hidden="true">→</span></button></div>':''}`;
  }
  function renderGroups(){
   const root=$('rallyGroupsGrid');
@@ -3759,7 +3851,35 @@ window.addEventListener("hashchange",()=>{
  const communityForm=$('createCommunityForm');
  $('createCommunityToggle')?.addEventListener('click',()=>{communityForm.hidden=!communityForm.hidden;$('createCommunityToggle').setAttribute('aria-expanded',String(!communityForm.hidden));if(!communityForm.hidden)communityForm.elements.name.focus();});
  $('cancelCommunityCreate')?.addEventListener('click',()=>{communityForm.reset();communityForm.hidden=true;$('createCommunityToggle').setAttribute('aria-expanded','false');$('communityFormStatus').textContent='';});
- communityForm?.addEventListener('submit',event=>{event.preventDefault();const form=new FormData(communityForm);const id=`community-${Date.now()}-${Math.random().toString(36).slice(2,8)}`;const community={id,name:String(form.get('name')||'').trim(),sport:String(form.get('sport')||''),level:String(form.get('level')||''),members:0,meet:String(form.get('meet')||'').trim()||'To be arranged',meetTime:String(form.get('meetTime')||''),area:String(form.get('area')||'').trim(),desc:String(form.get('desc')||'').trim(),tags:[String(form.get('sport')||''),String(form.get('level')||'')]};const nextState={...state,communities:[community,...state.communities],joined:[...new Set([...state.joined,id])]};try{localStorage.setItem(key,JSON.stringify(nextState));}catch(error){console.error('RALLY community could not be saved:',error);$('communityFormStatus').textContent='Could not save this community in your browser. Check available storage and try again.';return;}state=nextState;communityForm.reset();communityForm.hidden=true;$('createCommunityToggle').setAttribute('aria-expanded','false');$('communityFormStatus').textContent='';if(state.sportFilter!=='All'&&state.sportFilter!==community.sport){state.sportFilter='All';document.querySelectorAll('[data-social-sport]').forEach(button=>button.classList.toggle('active',button.dataset.socialSport==='All'));}persist();renderGroups();});
+ communityForm?.addEventListener('submit',async event=>{
+  event.preventDefault();
+  const form=new FormData(communityForm);
+  const status=$('communityFormStatus');
+  const submit=communityForm.querySelector('[type="submit"]');
+  if(submit)submit.disabled=true;
+  const community={id:`community-${Date.now()}-${Math.random().toString(36).slice(2,8)}`,name:String(form.get('name')||'').trim(),sport:String(form.get('sport')||''),level:String(form.get('level')||''),members:0,meet:String(form.get('meet')||'').trim()||'To be arranged',meetTime:String(form.get('meetTime')||''),area:String(form.get('area')||'').trim(),desc:String(form.get('desc')||'').trim(),tags:[String(form.get('sport')||''),String(form.get('level')||'')]};
+  try{
+   if(!supabase||!currentUserId){status.textContent='Sign in before creating a community.';$('profile')?.click();return;}
+   const {data,error}=await supabase.from('rally_communities').insert({
+    creator_id:currentUserId,name:community.name,sport:community.sport,skill_level:community.level,
+    regular_meet:community.meet,meeting_time:community.meetTime||null,
+    public_area:community.area,description:community.desc
+   }).select('community_id').maybeSingle();
+   if(error)throw error;
+   if(!data)throw new Error('The community migration may not be applied yet.');
+   const {error:memberError}=await supabase.from('rally_community_members').insert({community_id:data.community_id,user_id:currentUserId});
+   if(memberError)throw memberError;
+   await loadCommunities();
+   communityForm.reset();communityForm.hidden=true;$('createCommunityToggle').setAttribute('aria-expanded','false');status.textContent='Community created.';
+   if(state.sportFilter!=='All'&&state.sportFilter!==community.sport){state.sportFilter='All';document.querySelectorAll('[data-social-sport]').forEach(button=>button.classList.toggle('active',button.dataset.socialSport==='All'));}
+   persist();renderGroups();
+  }catch(error){
+   console.error('RALLY community could not be saved:',error);
+   status.textContent=(error.code==='42P01'||error.code==='PGRST205')
+    ?'Community sharing needs the 20261216000000_rally_communities.sql migration applied in Supabase.'
+    :(error.message||'Could not create this community. Please try again.');
+  }finally{if(submit)submit.disabled=false;}
+ });
  document.querySelectorAll('[data-social-tab]').forEach(btn=>btn.addEventListener('click',()=>activateSocialTab(btn.dataset.socialTab)));
  document.querySelectorAll('[data-social-sport]').forEach(btn=>btn.addEventListener('click',()=>{state.sportFilter=btn.dataset.socialSport;document.querySelectorAll('[data-social-sport]').forEach(b=>b.classList.toggle('active',b===btn));persist();renderPeople();renderGroups();}));
  $('rallyPeopleGrid')?.addEventListener('click',e=>{if(e.target.closest('#socialSignIn')){$('profile')?.click();return;}const add=e.target.closest('[data-add-friend]');const accept=e.target.closest('[data-accept-friend]');const decline=e.target.closest('[data-decline-friend]');const view=e.target.closest('[data-view-player]');if(add)sendFriendRequest(add.dataset.addFriend);if(accept||decline){const targetId=(accept||decline).dataset.acceptFriend||(accept||decline).dataset.declineFriend;const row=friendships.find(item=>otherUserId(item)===targetId);if(row)respondToFriendRequest(row,accept?'accept':'decline');}if(view){const id=view.dataset.viewPlayer;state.expanded=state.expanded.includes(id)?state.expanded.filter(x=>x!==id):[...state.expanded,id];renderPeople();}});
@@ -3802,7 +3922,31 @@ window.addEventListener("hashchange",()=>{
    refreshFriendsGameInvitations();
  }
  $('rallyPeopleGrid')?.addEventListener('click',e=>{const invite=e.target.closest('[data-invite-player]');if(!invite)return;const person=people.find(p=>p.id===invite.dataset.invitePlayer);if(!person)return;const toast=$('rallyInviteToast');if(toast){toast.textContent=`Invite prepared for ${person.name} · ${invite.dataset.inviteSport}. Sending invitations will be enabled when RALLY notifications are connected.`;toast.classList.add('show');clearTimeout(window.rallyInviteToastTimer);window.rallyInviteToastTimer=setTimeout(()=>toast.classList.remove('show'),4200);}});
- $('rallyGroupsGrid')?.addEventListener('click',e=>{const join=e.target.closest('[data-join-group]');const details=e.target.closest('[data-group-details]');if(join){const id=join.dataset.joinGroup;state.joined=state.joined.includes(id)?state.joined.filter(x=>x!==id):[...state.joined,id];persist();renderGroups();}if(details){const el=document.querySelector(`[data-group-info="${CSS.escape(details.dataset.groupDetails)}"]`);if(el)el.hidden=!el.hidden;}});
+ $('rallyGroupsGrid')?.addEventListener('click',async e=>{
+  const join=e.target.closest('[data-join-group]');
+  const details=e.target.closest('[data-group-details]');
+  if(join){
+   const id=join.dataset.joinGroup;
+   if(!supabase||!currentUserId){showFriendNotice('Sign in to join a community.');$('profile')?.click();return;}
+   join.disabled=true;
+   try{
+    if(state.joined.includes(id)){
+     const {error}=await supabase.from('rally_community_members').delete().eq('community_id',id).eq('user_id',currentUserId);
+     if(error)throw error;
+    }else{
+     const {error}=await supabase.from('rally_community_members').insert({community_id:id,user_id:currentUserId});
+     if(error)throw error;
+    }
+    await loadCommunities();persist();renderGroups();showFriendNotice('Community membership updated.');
+   }catch(error){
+    console.error('RALLY community membership could not be updated:',error);
+    showFriendNotice(error.code==='42P01'||error.code==='PGRST205'
+     ?'Community sharing needs the 20261216000000_rally_communities.sql migration applied in Supabase.'
+     :(error.message||'Could not update community membership.'),true);
+   }finally{join.disabled=false;}
+  }
+  if(details){const el=document.querySelector(`[data-group-info="${CSS.escape(details.dataset.groupDetails)}"]`);if(el)el.hidden=!el.hidden;}
+ });
  const searchInput=$('rallyPlayerSearch');if(searchInput){searchInput.value=state.playerQuery||'';searchInput.addEventListener('input',()=>{state.playerQuery=searchInput.value;renderPeople();});}
  function showRankings(on){document.body.classList.toggle('rankings-view',on);const rankings=$('rankings');if(rankings)rankings.hidden=!on;if(on){history.replaceState(null,'','#rankings');renderLeaderboard();window.scrollTo({top:0,behavior:'smooth'});}else{history.replaceState(null,'','#social');window.scrollTo({top:0,behavior:'smooth'});}}
  
@@ -4814,5 +4958,130 @@ body.social-view .rally-social .social-heading:after{
 }
 </style>
 
+<style id="rally-week11-case-and-demo">
+  .rally-demo-panel{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 14px;padding:13px;border:1px solid #315879;border-radius:12px;background:#081d34}
+  .rally-demo-panel strong{display:block;color:#65dff4;font-size:11px;letter-spacing:.8px;margin-bottom:8px}
+  .rally-demo-actions{display:flex;gap:7px;flex-wrap:wrap}
+  .rally-demo-actions button{padding:8px 10px;border:1px solid #315879;border-radius:8px;background:#123455;color:#dff7ff;font-size:11px;font-weight:850}
+  .rally-demo-actions button.active{border-color:#08b9f0;background:#08b9f0;color:#061a35}
+  .rally-demo-panel .demo-reset{margin-left:auto;border-color:#806c25;color:#ffdf8a;background:#3b3215}
+  .rally-case-page{display:none;max-width:1120px;margin:34px auto 60px;padding:0 22px}
+  body.case-study-view main{display:none!important}
+  body.case-study-view .rally-case-page{display:block!important}
+  .case-hero,.case-section{border:1px solid #234365;border-radius:18px;background:#0b2342}
+  .case-hero{padding:38px;margin-bottom:18px;background:linear-gradient(120deg,#0b2342,#123b70)}
+  .case-hero h1{font-family:"Barlow Condensed",sans-serif;font-size:clamp(42px,6vw,68px);line-height:.95;text-transform:uppercase;margin:12px 0 16px}
+  .case-hero p{max-width:760px;color:#c0d3e6;line-height:1.75}
+  .case-status{display:inline-flex;padding:8px 11px;border:1px solid #806c25;border-radius:999px;background:#3b3215;color:#ffdf8a;font-size:11px;font-weight:900;letter-spacing:.8px}
+  .case-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}
+  .case-actions a,.case-actions button{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;border-radius:10px;padding:12px 15px;font-size:12px;font-weight:900}
+  .case-section{padding:26px;margin-top:18px}
+  .case-section h2{font-family:"Barlow Condensed",sans-serif;font-size:31px;text-transform:uppercase;margin:0 0 14px}
+  .case-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+  .case-card{padding:16px;border:1px solid #315879;border-radius:13px;background:#071a35}
+  .case-card h3{margin:0 0 8px;font-size:15px}
+  .case-card p,.case-card li{color:#bed1e4;font-size:12px;line-height:1.65}
+  .case-card ul{margin:8px 0 0;padding-left:18px}
+  .before-after{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .before-after .case-card:first-child{border-style:dashed}
+  .release-box{padding:18px;border:1px solid #806c25;border-radius:14px;background:#3b3215}
+  .release-box strong{display:block;color:#ffdf8a;font-size:18px;margin-bottom:8px}
+  .stakeholder-ask{padding:18px;border:1px solid #08b9f0;border-radius:14px;background:#0b3555}
+  .source-list{margin:0;padding-left:18px}.source-list li{margin:8px 0;color:#c1d3e5;font-size:12px}.source-list a{color:#65dff4}
+  .walkthrough-placeholder{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px;border:1px dashed #806c25;border-radius:12px;color:#ffdf8a;background:#251f16}
+  @media(max-width:780px){.case-grid{grid-template-columns:1fr}.before-after{grid-template-columns:1fr}.case-hero{padding:24px}.rally-case-page{padding:0 13px}}
+</style>
+<script id="rally-week11-demo-case">
+(()=>{
+  const nav=document.querySelector('nav');
+  if(nav){
+    const links=nav.querySelector('.navlinks');
+    if(links&&!links.querySelector('[data-rally-case-link]')){
+      const caseLink=document.createElement('a');
+      caseLink.href='#/case-study/week-11-handoff';
+      caseLink.textContent='Week 11 case';
+      caseLink.dataset.rallyCaseLink='true';
+      links.appendChild(caseLink);
+    }
+  }
+  const results=document.querySelector('.results');
+  const stateNotice=document.getElementById('stateNotice');
+  if(results&&stateNotice&&!document.getElementById('rallyDemoPanel')){
+    const panel=document.createElement('div');
+    panel.id='rallyDemoPanel';
+    panel.className='rally-demo-panel';
+    panel.innerHTML='<div><strong>DEMO · SAFE LOCAL SIMULATION</strong><div class="rally-demo-actions"><button type="button" data-demo-scenario="joined">Direct join</button><button type="button" data-demo-scenario="pending">Approval → Pending</button><button type="button" data-demo-scenario="failed">Request fails</button><button type="button" data-demo-scenario="retry-success">Retry succeeds</button><button type="button" data-demo-scenario="support">Escalate support</button></div></div><button class="demo-reset" type="button" data-demo-reset>Reset demo</button>';
+    stateNotice.after(panel);
+    panel.addEventListener('click',(event)=>{
+      const button=event.target.closest('[data-demo-scenario],[data-demo-reset]');
+      if(!button)return;
+      if(button.hasAttribute('data-demo-reset')){
+        window.rallyDemoMode=false;
+        window.rallyDemoScenario='joined';
+        window.rallyDemoFailureCount=0;
+        panel.querySelectorAll('[data-demo-scenario]').forEach(b=>b.classList.remove('active'));
+        const notice=document.getElementById('stateNotice');
+        if(notice){notice.textContent='Demo reset. Normal production behavior is active.';notice.className='state-notice show';}
+        return;
+      }
+      window.rallyDemoMode=true;
+      window.rallyDemoScenario=button.dataset.demoScenario;
+      window.rallyDemoFailureCount=0;
+      panel.querySelectorAll('[data-demo-scenario]').forEach(b=>b.classList.toggle('active',b===button));
+      const notice=document.getElementById('stateNotice');
+      if(notice){notice.textContent=`DEMO · ${button.textContent} selected. Open a game and use the join button. No demo outcome is written to RALLY records.`;notice.className='state-notice show success';}
+    });
+  }
+  if(!document.getElementById('rallyCasePage')){
+    const page=document.createElement('main');
+    page.id='rallyCasePage';
+    page.className='rally-case-page';
+    page.innerHTML=`
+      <section class="case-hero">
+        <span class="case-status">WEEK 11 · STAKEHOLDER CASE</span>
+        <h1>Prove It: Trustworthy Game Joining</h1>
+        <p>RALLY helps 13–19-year-old players discover suitable sports games and understand whether they are confirmed, waiting for host approval, or facing an uncertain join result.</p>
+        <div class="case-actions"><a class="primary" id="caseLaunchDemo" href="#findGame">Launch live demo</a><a class="secondary" href="${location.origin}${location.pathname}#/case-study/week-11-handoff">Case page permalink</a></div>
+      </section>
+      <section class="case-section"><h2>Project Overview</h2><div class="case-grid">
+        <article class="case-card"><h3>The problem</h3><p>Sports discovery was not enough if players could not tell whether a join request had been received, approved, or only simulated.</p></article>
+        <article class="case-card"><h3>The journey</h3><p>Discover → review eligibility and venue → request or join → receive a confirmed state → return or escalate.</p></article>
+        <article class="case-card"><h3>This micro-product</h3><p>A three-outcome join experience: JOINED, REQUEST PENDING, and Couldn’t send your request.</p></article>
+      </div></section>
+      <section class="case-section"><h2>Before and After</h2><div class="before-after">
+        <article class="case-card"><h3>Previous experience</h3><p>Generic confirmations and demo-only join behavior could blur successful joining with unknown request delivery.</p><p><strong>Visual evidence:</strong> not supplied as a screenshot in this build. Genuine states can be demonstrated with the DEMO controls.</p></article>
+        <article class="case-card"><h3>Improved experience</h3><p>Each state now carries an explicit meaning, a recovery action, and no unsupported success claim.</p><ul><li>Joined only after membership is confirmed.</li><li>Pending only after request receipt is confirmed.</li><li>Uncertain delivery escalates instead of retrying automatically.</li></ul></article>
+      </div></section>
+      <section class="case-section"><h2>Evidence Snapshot</h2><div class="case-grid">
+        <article class="case-card"><h3>Request Sent / Pending</h3><p>Backend verification: existing join utility requires Supabase confirmation.</p></article>
+        <article class="case-card"><h3>Host Approve / Decline</h3><p>Backend verification: existing game-approval RPC and status refresh paths remain in production.</p></article>
+        <article class="case-card"><h3>Joined / Duplicate prevention</h3><p>Backend verification: membership checks and in-flight submission locking are implemented. Supabase test evidence is still required.</p></article>
+      </div><p style="color:#91a8bf;font-size:11px;margin-top:12px">Visual evidence here refers to live application states. It does not claim a recorded screenshot or database test has been supplied unless separately verified.</p></section>
+      <section class="case-section"><h2>Human Feedback</h2><div class="stakeholder-ask"><p style="margin:0">“Everything was pretty good, but I needed about a minute to understand why the request was Pending.”</p></div><p>The feedback led to clearer status language: REQUEST PENDING, a specific explanation that approval is still required, and actions to check, cancel, or contact the host.</p></section>
+      <section class="case-section"><h2>AI Pressure Test</h2><div class="before-after"><article class="case-card"><h3>Original AI recommendation</h3><p>Use a generic joining confirmation whenever a request action returned, regardless of whether delivery or approval was confirmed.</p></article><article class="case-card"><h3>Human decision</h3><p>The recommendation was rejected because it could falsely state that a player joined or that a host received a request. The final rule is evidence-first: Joined and Pending require backend confirmation; unknown delivery becomes uncertain and escalates.</p></article></div></section>
+      <section class="case-section"><h2>External Research</h2><ul class="source-list">
+        <li><a href="https://design-system.service.gov.uk/components/error-message/" target="_blank" rel="noreferrer">GOV.UK Design System — Error Messages</a>: used for clear, explanatory, actionable error copy.</li>
+        <li><a href="https://wstg.owasp.org/latest/13-Weak_Cryptography/01-Weak_Transport_Layer_Security/" target="_blank" rel="noreferrer">OWASP — Weak Transport Layer Security</a>: informed requirements for secure transport and avoiding sensitive internal exposure.</li>
+        <li><a href="https://www.cxnetwork.com/artificial-intelligence/news/chatbot-hallucination-backlash/" target="_blank" rel="noreferrer">Cursor AI support incident</a>: informed the reject-hallucinated-confidence and human-handoff design.</li>
+      </ul></section>
+      <section class="case-section"><h2>Release Recommendation</h2><div class="release-box"><strong>CONDITIONAL NO-GO FOR WIDER RELEASE</strong><p>RALLY requires supervised validation before broader release.</p></div><div class="case-grid" style="margin-top:12px"><article class="case-card"><h3>Technical validation</h3><ul><li>Supabase approve, decline, refresh, duplicate and retry tests.</li><li>Network uncertainty and repeated-failure checks.</li><li>Migration and RLS verification.</li></ul></article><article class="case-card"><h3>User validation</h3><ul><li>Three supervised student testers.</li><li>Desktop and mobile usability checks.</li><li>Safety and support-handoff comprehension.</li></ul></article><article class="case-card"><h3>Operational requirements</h3><ul><li>A verified support channel.</li><li>Host approval workflow monitoring.</li><li>Recording or screenshots if required for evidence.</li></ul></article></div></section>
+      <section class="case-section"><h2>Stakeholder Ask</h2><div class="stakeholder-ask"><strong>Approval requested</strong><p>Approve a supervised validation round involving three student testers to verify Joined, Pending, failed delivery, recovery, duplicate prevention, and safety handoff.</p></div></section>
+      <section class="case-section"><h2>Demo Access</h2><div class="case-actions"><a class="primary" href="#findGame" id="caseLaunchDemoBottom">Open live RALLY prototype</a></div><div class="walkthrough-placeholder" style="margin-top:14px"><span><strong>Recorded walkthrough URL</strong><br><small>Placeholder — not supplied yet.</small></span></div></section>`;
+    document.body.appendChild(page);
+  }
+  function syncCaseRoute(){
+    const isCase=(location.hash||'').toLowerCase().indexOf('#/case-study/week-11-handoff')===0;
+    document.body.classList.toggle('case-study-view',isCase);
+  }
+  document.addEventListener('click',(event)=>{
+    const link=event.target.closest('[data-rally-case-link]');
+    if(link){event.preventDefault();location.hash='/case-study/week-11-handoff';syncCaseRoute();}
+  },true);
+  document.getElementByById('caseLaunchDemo')?.addEventListener('click',()=>syncCaseRoute());
+  document.getElementById('caseLaunchDemoBottom')?.addEventListener('click',()=>syncCaseRoute());
+  window.addEventListener('hashchange',syncCaseRoute);
+  syncCaseRoute();
+})();
+</script>
 </body>
 </html>
