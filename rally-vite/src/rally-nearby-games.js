@@ -314,7 +314,7 @@ function setupNearbyControls() {
   section.setAttribute('aria-labelledby', 'nearby-title')
   section.innerHTML = `
     <h3 id="nearby-title">FIND GAMES NEAR YOU</h3>
-    <p class="nearby-copy">Use your location to find eligible games within this radius. It is never shown to other players. If you choose to remember it, only a rounded approximate location is saved on this device. Or search a public area; its text is sent to Geoapify to find matching locations.</p>
+    <p class="nearby-copy">Use your location to find eligible games within this radius. It is never shown to other players. If you choose to remember it, only a rounded approximate location is saved on this device. Or search a public area; its text is sent to Google Maps, with public location providers used as fallbacks.</p>
     <button class="primary nearby-gps" type="button">Find games near me</button>
     <label class="nearby-remember"><input class="nearby-remember-checkbox" type="checkbox"><span>Remember this approximate location on this device for my next sign-in</span></label>
     <p class="nearby-saved" role="status" hidden></p>
@@ -681,7 +681,7 @@ async function resolveVenueCoordinates(venueName, area) {
   if (confirmedVenue) return confirmedVenue
 
   if (venueControls) {
-    venueControls.status.textContent = 'Checking this venue with Geoapify…'
+    venueControls.status.textContent = 'Checking this venue with the location service…'
     venueControls.choices.hidden = true
     venueControls.confirm.disabled = true
   }
@@ -699,13 +699,13 @@ async function resolveVenueCoordinates(venueName, area) {
         showVenueCandidates(venueControls.choices, locations)
         venueControls.manual.hidden = false
         venueControls.status.textContent = locations.length
-          ? 'Geoapify found multiple or uncertain matches. Choose the correct venue and confirm it, then publish again.'
-          : 'Geoapify could not find this venue. Correct the details or continue with manual entry.'
+          ? 'Multiple or uncertain matches were found. Choose the correct venue and confirm it, then publish again.'
+          : 'No location match was found. Correct the details or continue with manual entry.'
       }
       throw new Error(
         locations.length
-        ? 'Geoapify could not confidently identify one venue. Choose the correct result and confirm it, or use manual entry.'
-        : 'Geoapify could not find this venue. Correct the venue details or use manual entry.',
+        ? 'No confident single venue match was found. Choose the correct result and confirm it, or use manual entry.'
+        : 'No venue match was found. Correct the venue details or use manual entry.',
       )
     }
 

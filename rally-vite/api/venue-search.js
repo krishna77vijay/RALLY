@@ -153,6 +153,92 @@ async function geocodeNominatim(query) {
   })).filter((row) => isValidCoordinates(row.latitude, row.longitude))
 }
 
+function getGoogleMapsKey() {
+  return process.env.GOOGLE_MAPS_API_KEY ||
+    process.env.VITE_GOOGLE_MAPS_API_KEY ||
+    process.env.VITE_GEOAPIFY_API_KEY ||
+    ''
+}
+
+async function geocodeGoogle(query) {
+  const key = getGoogleMapsKey()
+  if (!key) return []
+  const url = new URL('https://maps.googleapis.com/maps/api/geocode/json')
+  url.searchParams.set('address', query)
+  url.searchParams.set('components', 'country:IN')
+  url.searchParams.set('key', key)
+  const response = await fetch(url)
+  if (!response.ok) throw new Error(`Google Maps returned ${response.status}`)
+  const payload = await response.json()
+  if (!['OK', 'ZERO_RESULTS'].includes(payload.status)) {
+    throw new Error(`Google Maps geocoding returned ${payload.status}`)
+  }
+  return (Array.isArray(payload.results) ? payload.results : []).map((result) => ({
+    name: result.address_components?.find((item) => item.types.includes('locality'))?.long_name ||
+      result.formatted_address,
+    label: result.formatted_address,
+    address: result.formatted_address,
+    latitude: Number(result.geometry?.location?.lat),
+    longitude: Number(result.geometry?.location?.lng),
+    confidence: result.partial_match ? 0.7 : 0.9,
+    source: 'Google Maps',
+  })).filter((row) => isValidCoordinates(row.latitude, row.longitude))
+}
+
+async function searchGooglePlaces(origin, radiusKm, sport) {
+  const key = getGoogleMapsKey()
+  if (!key) return []
+  const sportMap = {
+    basketball: 'basketball court',
+    football: 'football ground',
+    cricket: 'cricket ground',
+    tennis: 'tennis court',
+    volleyball: 'volleyball court',
+    badminton: 'badminton court',
+    running: 'running track',
+    'table tennis': 'table tennis',
+  }
+  const normalizedSport = normalizeName(sport)
+  const keyword = sportMap[normalizedSport] || 'sports facility'
+  const url = new URL('https://maps.googleapis.com/maps/api/place/nearbysearch/json')
+  url.searchParams.set('location', `${origin.latitude},${origin.longitude}`)
+  url.searchParams.set('radius', String(Math.round(radiusKm * 1000)))
+  url.searchParams.set('keyword', keyword)
+  url.searchParams.set('key', key)
+  const response = await fetch(url)
+  if (!response.ok) throw new Error(`Google Places returned ${response.status}`)
+  const payload = await response.json()
+  if (!['OK', 'ZERO_RESULTS'].includes(payload.status)) {
+    throw new Error(`Google Places returned ${payload.status}`)
+  }
+  return (Array.isArray(payload.results) ? payload.results : []).map((place) => {
+    const latitude = Number(place.geometry?.location?.lat)
+    const longitude = Number(place.geometry?.location?.lng)
+    if (!isValidCoordinates(latitude, longitude)) return null
+    const name = place.name || 'Sports facility'
+    const address = place.vicinity || place.formatted_address || ''
+    const distanceKm = haversineKm(origin, { latitude, longitude })
+    return {
+      id: `google-${place.place_id || `${latitude}-${longitude}`}`,
+      name,
+      address,
+      latitude,
+      longitude,
+      distanceKm,
+      sports: inferSports({ sport: place.types?.join(' ') }, name),
+      venueType: 'Sports facility',
+      website: null,
+      phone: null,
+      openingHours: Array.isArray(place.opening_hours?.weekday_text)
+        ? place.opening_hours.weekday_text
+        : null,
+      source: 'Google Maps',
+      attribution: 'Google Maps and Google Places',
+      relevance: normalizeName(name).includes(normalizedSport) ? 2 : 1,
+    }
+  }).filter(Boolean)
+}
+
 async function geocodeGeoapify(query) {
   const key = process.env.GEOAPIFY_API_KEY
   if (!key) return []
@@ -244,9 +330,16 @@ export async function geocodeVenue(query) {
 
   let locations = []
   try {
-    locations = await geocodeNominatim(clean)
+    locations = await geocodeGoogle(clean)
   } catch (error) {
-    console.error('RALLY Nominatim geocoding failed:', error.message)
+    console.error('RALLY Google Maps geocoding fallback failed:', error.message)
+  }
+  if (locations.length === 0) {
+    try {
+      locations = await geocodeNominatim(clean)
+    } catch (error) {
+      console.error('RALLY Nominatim geocoding failed:', error.message)
+    }
   }
   if (locations.length === 0) {
     try {
@@ -415,14 +508,18 @@ export async function searchVenues({ query, sport, latitude, longitude, radiusKm
   }
   if (!origin) throw new Error('No matching location found. Try a Chennai area or neighbourhood.')
 
-  const [osmRows, geoapifyRows] = await Promise.all([
+  const [osmRows, googleRows, geoapifyRows] = await Promise.all([
     searchOverpass(origin, radius, sport, cleanQuery),
+    searchGooglePlaces(origin, radius, sport).catch((error) => {
+      console.error('RALLY Google Places fallback failed:', error.message)
+      return []
+    }),
     searchGeoapifyPlaces(origin, radius, sport).catch((error) => {
       console.error('RALLY Geoapify Places fallback failed:', error.message)
       return []
     }),
   ])
-  let venues = deduplicateVenues([...osmRows, ...geoapifyRows])
+  let venues = deduplicateVenues([...googleRows, ...osmRows, ...geoapifyRows])
   venues.sort((left, right) =>
     (right.relevance - left.relevance) || (left.distanceKm - right.distanceKm),
   )
@@ -433,8 +530,12 @@ export async function searchVenues({ query, sport, latitude, longitude, radiusKm
     total: venues.length,
     offset: start,
     limit: pageSize,
-    source: 'OpenStreetMap',
-    attribution: '© OpenStreetMap contributors',
+    source: googleRows.length ? 'Google Maps + OpenStreetMap' : geoapifyRows.length ? 'OpenStreetMap + Geoapify' : 'OpenStreetMap',
+    attribution: googleRows.length
+      ? 'Google Maps / Google Places; © OpenStreetMap contributors'
+      : geoapifyRows.length
+        ? '© OpenStreetMap contributors; Geoapify and contributing data providers'
+        : '© OpenStreetMap contributors',
   }
   setCached(cacheKey, result)
   return result
